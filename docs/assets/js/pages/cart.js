@@ -26,17 +26,18 @@
   function abrirProducto(p) {
     if (!p || p.disponibilidad === "agotado") return;
     const gr = (p.variantes || []).map((g, gi) => '<fieldset><legend>' + esc(g.nombre) + (g.obligatorio ? " *" : "") + "</legend>" +
-      g.opciones.map((o, oi) => '<label class="op"><input type="radio" name="g' + gi + '" value="' + oi + '"> ' + esc(o.nombre) + (o.extra ? " <b>+" + money(o.extra) + "</b>" : "") + "</label>").join("") + "</fieldset>").join("");
-    const cp = (p.complementos || []).length ? "<fieldset><legend>Complementos</legend>" + p.complementos.map((o, oi) =>
+      g.opciones.map((o, oi) => '<label class="op"><input type="radio" name="g' + gi + '" value="' + oi + '"> ' + esc(o.nombre) + (g.opciones.some(x => x.extra > 0) ? " — <b>" + money(p.precio + (o.extra || 0)) + "</b>" : "") + "</label>").join("") + "</fieldset>").join("");
+    const EXT = (p.complementos || []).filter(x => x.extra > 0); // solo extras con precio
+    const cp = EXT.length ? "<fieldset><legend>Extras (se cobran aparte)</legend>" + EXT.map((o, oi) =>
       '<label class="op"><input type="checkbox" name="c" value="' + oi + '"> ' + esc(o.nombre) + (o.extra ? " <b>+" + money(o.extra) + "</b>" : "") + "</label>").join("") + "</fieldset>" : "";
     const ig = (p.ingredientes || []).length ? "<fieldset><legend>Ingredientes — desmarca los que NO quieres</legend>" + p.ingredientes.map((n, i) => '<label class="op"><input type="checkbox" name="ing" value="' + i + '" checked> ' + esc(n) + "</label>").join("") + "</fieldset>" : "";
     const o = hoja("<h3>" + esc(p.nombre) + "</h3>" + (p.descripcion ? '<p class="suave">' + esc(p.descripcion) + "</p>" : "") + gr + ig + cp +
-      '<label for="h_nota">Indicaciones (ej. sin crema, sin cebolla)</label><textarea id="h_nota" maxlength="200"></textarea>' +
+      '<label for="h_nota">Indicaciones extra</label><textarea id="h_nota" maxlength="200"></textarea>' +
       '<div class="fila" style="align-items:center;margin-top:12px"><div class="cant"><button type="button" id="mn" class="btn sec chico"><span>−</span></button><b id="cn">1</b><button type="button" id="mx" class="btn sec chico"><span>+</span></button></div>' +
       '<button class="btn am" id="h_ok" style="flex:2"><span></span></button></div>');
     let cant = 1;
     const calc = () => { let u = p.precio; (p.variantes || []).forEach((g, gi) => { const r = o.querySelector('input[name="g' + gi + '"]:checked'); if (r) u += g.opciones[r.value].extra || 0; });
-      o.querySelectorAll('input[name="c"]:checked').forEach(c => u += p.complementos[c.value].extra || 0); return u; };
+      o.querySelectorAll('input[name="c"]:checked').forEach(c => u += EXT[c.value].extra || 0); return u; };
     const pinta = () => { o.querySelector("#cn").textContent = cant; o.querySelector("#h_ok span").textContent = "Agregar · " + money(calc() * cant); };
     o.addEventListener("change", pinta); pinta();
     o.querySelector("#mn").onclick = () => { cant = Math.max(1, cant - 1); pinta(); };
@@ -45,7 +46,7 @@
       const ops = [];
       for (let gi = 0; gi < (p.variantes || []).length; gi++) { const g = p.variantes[gi], r = o.querySelector('input[name="g' + gi + '"]:checked');
         if (!r && g.obligatorio) return toast("Elige: " + g.nombre, "err"); if (r) ops.push(g.nombre + ": " + g.opciones[r.value].nombre); }
-      const comps = [...o.querySelectorAll('input[name="c"]:checked')].map(c => p.complementos[c.value].nombre);
+      const comps = [...o.querySelectorAll('input[name="c"]:checked')].map(c => EXT[c.value].nombre);
       cart.push({ pid: p.id, nombre: p.nombre, cant, precio: calc(), opciones: ops, comps, sin: [...o.querySelectorAll('input[name="ing"]:not(:checked)')].map(c => p.ingredientes[c.value]), nota: o.querySelector("#h_nota").value.trim() });
       save(); cerrar(); toast("Agregado al pedido", "ok");
     };

@@ -33,7 +33,7 @@
         '<img class="cat-img" src="assets/img/categorias/' + esc(slug) + '.png" alt="" onerror="this.remove()"></header>' +
         '<div class="rejilla">' + prods.map(p => {
           const desde = (p.variantes && p.variantes.length) ? "<small>desde</small>" : "";
-          const chips = (p.variantes || []).slice(0, 2).map(v => v.opciones.slice(0, 4).map(o => "<span>" + esc(o.nombre) + "</span>").join("")).join("");
+          const chips = (p.variantes || []).slice(0, 2).map(v => { const cp = v.opciones.some(o => o.extra > 0); return v.opciones.slice(0, 5).map(o => "<span>" + esc(o.nombre) + (cp ? " " + money(p.precio + (o.extra || 0)) : "") + "</span>").join(""); }).join("");
           return '<article class="prod ' + (p.disponibilidad === "agotado" ? "agotado" : "") + '"><div class="fotow">' + foto(p) +
             '<div class="precio">' + desde + money(p.precio) + "</div></div>" +
             '<div class="cuerpo"><h3>' + esc(p.nombre) + "</h3>" + (p.descripcion ? "<p>" + esc(p.descripcion) + "</p>" : "") +
