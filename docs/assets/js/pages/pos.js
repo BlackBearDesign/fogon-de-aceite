@@ -4,7 +4,7 @@
   $("#quien").textContent = ses.usuario.nombre;
   $("#salir").onclick = () => API.logout();
   if (ses.usuario.rol === "admin") $("#irAdmin").classList.remove("oculto");
-  const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Agotado" };
+  const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Faltante" };
   let cats = [], prods = [];
   try { [cats, prods] = await Promise.all([API.call("categorias.listar"), API.call("productos.listar")]); }
   catch (e) { $("#lista").innerHTML = '<div class="panel">' + esc(e.message) + "</div>"; return; }

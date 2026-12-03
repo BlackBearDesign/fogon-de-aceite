@@ -169,3 +169,10 @@ body:has(#barra-pedido:not(.oculto)) .pie { padding-bottom: 90px; }
 .logo-carga .base { filter: grayscale(1) brightness(.3); }
 .logo-carga .lleno { animation: llenar 1.5s ease-in-out infinite; }
 @keyframes llenar { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Producto agotado: se ve en blanco y negro, con cinta "AGOTADO" */
+.prod.agotado { opacity: 1; }
+.prod.agotado .fotow { filter: grayscale(1) contrast(.9); }
+.prod.agotado .fotow::after { content: "AGOTADO"; position: absolute; left: -6px; right: -6px; top: 50%; transform: translateY(-50%) rotate(-8deg); text-align: center; padding: 4px 0; background: #000c; color: #fff; font-family: var(--f-display); font-size: 1.5rem; letter-spacing: .08em; border-block: 2px solid #fff; filter: none; }
+.prod.agotado .cuerpo { filter: grayscale(1); opacity: .75; }
+.prod.agotado .tag { background: #3b0a0a; color: #ff8a8a; }

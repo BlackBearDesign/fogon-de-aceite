@@ -4,7 +4,7 @@
   $("#quien").textContent = ses.usuario.nombre;
   $("#salir").onclick = () => API.logout();
   const st = { cats: [], prods: [] };
-  const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Agotado" };
+  const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Faltante" };
   const catNombre = (id) => (st.cats.find(c => c.id === id) || {}).nombre || "—";
   const fail = (e) => toast(e.message, "err");
 
@@ -45,18 +45,19 @@
       '<div><label>Orden</label><input id="f_orden" type="number" value="' + p.orden + '"></div></div>' +
       '<label>URL de la imagen (se conecta en la Fase 2)</label><input id="f_img" value="' + esc(p.imagen_url) + '">' +
       '<label>Variantes (JSON — el editor visual llega en la Fase 4)</label><textarea id="f_var" style="min-height:140px;font-family:monospace">' + esc(JSON.stringify(p.variantes, null, 1)) + "</textarea>" +
-      '<label>Complementos (JSON)</label><textarea id="f_comp" style="font-family:monospace">' + esc(JSON.stringify(p.complementos, null, 1)) + "</textarea>" +
+      '<label>Extras con costo (JSON)</label><textarea id="f_comp" style="font-family:monospace">' + esc(JSON.stringify(p.complementos, null, 1)) + "</textarea>" +
+      '<label>Ingredientes que lleva (JSON, el cliente puede quitarlos)</label><textarea id="f_ing" style="font-family:monospace">' + esc(JSON.stringify(p.ingredientes || [])) + "</textarea>" +
       '<label><input type="checkbox" id="f_vis" style="width:auto;min-height:0"' + (p.visible ? " checked" : "") + "> Visible en el menú</label>" +
       '<div class="fila" style="margin-top:14px"><button class="btn" id="f_ok"><span>Guardar</span></button><button class="btn sec" id="f_no"><span>Cancelar</span></button></div></div>';
     $("#form").scrollIntoView({ behavior: "smooth" });
     $("#f_no").onclick = () => $("#form").innerHTML = "";
     $("#f_ok").onclick = (ev) => busy(ev.currentTarget, async () => {
-      let variantes, complementos;
-      try { variantes = JSON.parse($("#f_var").value || "[]"); complementos = JSON.parse($("#f_comp").value || "[]"); }
+      let variantes, complementos, ingredientes;
+      try { variantes = JSON.parse($("#f_var").value || "[]"); complementos = JSON.parse($("#f_comp").value || "[]"); ingredientes = JSON.parse($("#f_ing").value || "[]"); }
       catch (e) { return toast("El JSON de variantes/complementos tiene un error de formato.", "err"); }
       try {
         await API.call("productos.guardar", { id: p.id, nombre: $("#f_nombre").value, descripcion: $("#f_desc").value, precio: $("#f_precio").value,
-          categoria_id: $("#f_cat").value, orden: $("#f_orden").value, imagen_url: $("#f_img").value, visible: $("#f_vis").checked, variantes, complementos });
+          categoria_id: $("#f_cat").value, orden: $("#f_orden").value, imagen_url: $("#f_img").value, visible: $("#f_vis").checked, variantes, complementos, ingredientes });
         toast("Producto guardado", "ok"); vProductos();
       } catch (e) { fail(e); }
     });
