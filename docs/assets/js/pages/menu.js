@@ -6,8 +6,6 @@
     const c = Object.assign({}, d.config || {}, window.TFT_CONFIG.NEGOCIO || {});
     if (c.nombre_negocio) { document.title = c.nombre_negocio + " — Menú"; const w = c.nombre_negocio.split(" "); const ult = w.pop(); $("#nombre").innerHTML = esc(w.join(" ")) + " <span>" + esc(ult) + "</span>"; }
     if (c.eslogan) $("#eslogan").textContent = c.eslogan;
-
-    $("#catsList").innerHTML = d.categorias.map(k => '<a href="#cat-' + esc(k.id) + '">' + esc(k.nombre) + "</a>").join("");
     $("#menu").innerHTML = d.categorias.map(k => {
       const prods = d.productos.filter(p => p.categoria_id === k.id);
       if (!prods.length) return "";
@@ -27,7 +25,8 @@
         }).join("") + "</div></section>";
     }).join("");
 
-    const wa = c.whatsapp_pedidos ? '<p class="pedido">¡Haz tu pedido!</p><p><a href="https://wa.me/' + esc(c.whatsapp_pedidos) + '">' + esc(c.whatsapp_pedidos.replace(/^52/, "")) + "</a></p>" : "";
+    if (c.whatsapp_pedidos) c.whatsapp_pedidos = String(c.whatsapp_pedidos);
+    const wa = c.whatsapp_pedidos ? '<p class="pedido">¡Haz tu pedido!</p><p><a href="https://wa.me/' + esc(c.whatsapp_pedidos) + '">' + esc(String(c.whatsapp_pedidos).replace(/^52/, "")) + "</a></p>" : "";
     $("#pie").innerHTML = wa +
       (c.horario ? "<p>Horario: " + esc(c.horario) + (c.dias_servicio ? " · " + esc(c.dias_servicio) : "") + "</p>" : "") +
       (c.direccion ? "<p>" + esc(c.direccion) + "</p>" : "") +
