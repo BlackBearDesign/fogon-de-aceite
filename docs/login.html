@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es" data-root="./">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar — Fogón de Aceite</title><meta name="theme-color" content="#050505">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body>
+<main class="centro"><div class="caja">
+  <div class="cuadros"></div>
+  <div style="text-align:center;margin:18px 0 6px"><img src="assets/img/logo.png" alt="Fogón de Aceite" width="110" height="110" style="border-radius:50%;border:3px solid #ffd400"><h1 style="font-size:2.6rem;font-style:italic;margin-top:10px">Fogón de <span style="color:#ffd400">Aceite</span></h1></div>
+  <p class="eslogan" style="margin-bottom:14px">Acceso del personal</p>
+  <div class="panel" id="paso1">
+    <label for="u">Usuario</label><input id="u" autocomplete="username" autocapitalize="none">
+    <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password">
+    <p id="err" role="alert" style="color:#ff6b6b;min-height:1.4em"></p>
+    <button class="btn" id="entrar" style="width:100%"><span>Entrar</span></button>
+  </div>
+  <div class="panel oculto" id="paso2">
+    <h2 style="font-size:1.4rem">Crea tu contraseña nueva</h2>
+    <label for="n1">Nueva contraseña (mínimo 8 caracteres)</label><input id="n1" type="password" autocomplete="new-password">
+    <label for="n2">Repite la contraseña</label><input id="n2" type="password" autocomplete="new-password">
+    <p id="err2" role="alert" style="color:#ff6b6b;min-height:1.4em"></p>
+    <button class="btn" id="guardar" style="width:100%"><span>Guardar y entrar</span></button>
+  </div>
+  <div class="cuadros"></div>
+</div></main>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/pages/login.js"></script>
+</body></html>

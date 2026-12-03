@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es" data-root="../">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administración — Fogón de Aceite</title><meta name="theme-color" content="#050505">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/base.css">
+</head>
+<body>
+<div class="topbar"><h2>Administración</h2><span id="quien" class="tag"></span>
+  <a class="btn sec chico" href="../pos/"><span>Ir al POS</span></a>
+  <a class="btn sec chico" href="../"><span>Ver menú</span></a>
+  <button class="btn sec chico" id="salir"><span>Salir</span></button></div>
+<div class="franja"></div>
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-t="productos">Productos</button>
+  <button role="tab" data-t="categorias">Categorías</button>
+  <button role="tab" data-t="usuarios">Usuarios</button>
+  <button role="tab" data-t="config">Configuración</button>
+  <button role="tab" data-t="actividad">Actividad</button>
+</div>
+<main class="wrap" id="vista"></main>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/pages/admin.js"></script>
+</body></html>

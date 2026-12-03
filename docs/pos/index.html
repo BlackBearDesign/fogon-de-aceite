@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es" data-root="../">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POS — Fogón de Aceite</title><meta name="theme-color" content="#050505">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/base.css">
+</head>
+<body>
+<div class="topbar"><h2>Punto de venta</h2><span id="quien" class="tag"></span>
+  <a class="btn sec chico oculto" id="irAdmin" href="../admin/"><span>Administración</span></a>
+  <button class="btn sec chico" id="salir"><span>Salir</span></button></div>
+<div class="franja"></div>
+<main class="wrap">
+  <div class="panel"><strong>Fase 1:</strong> aquí ya puedes marcar productos como disponibles, con pocas piezas o agotados. El carrito y el cobro se activan en la Fase 3.</div>
+  <div class="panel"><div class="fila"><input id="buscar" placeholder="Buscar producto…"><select id="fcat"></select></div></div>
+  <div class="rejilla" id="lista"></div>
+</main>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/pages/pos.js"></script>
+</body></html>

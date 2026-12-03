@@ -1,0 +1,119 @@
+(function () {
+  const ses = API.requireRole(["admin"]); if (!ses) return;
+  const { $, $$, esc, money, toast, busy } = UI;
+  $("#quien").textContent = ses.usuario.nombre;
+  $("#salir").onclick = () => API.logout();
+  const st = { cats: [], prods: [] };
+  const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Agotado" };
+  const catNombre = (id) => (st.cats.find(c => c.id === id) || {}).nombre || "—";
+  const fail = (e) => toast(e.message, "err");
+
+  async function cargarCatalogo() {
+    [st.cats, st.prods] = await Promise.all([API.call("categorias.listar"), API.call("productos.listar")]);
+  }
+
+  // ---------- PRODUCTOS ----------
+  async function vProductos() {
+    await cargarCatalogo();
+    $("#vista").innerHTML = '<div class="panel"><div class="fila"><input id="buscar" placeholder="Buscar producto…"><select id="fcat"><option value="">Todas las categorías</option>' +
+      st.cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.nombre) + "</option>").join("") +
+      '</select><button class="btn am" id="nuevo"><span>Nuevo producto</span></button></div></div><div class="panel tabla-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio base</th><th>Disponibilidad</th><th>Visible</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="form"></div>';
+    const pintar = () => {
+      const q = $("#buscar").value.toLowerCase(), fc = $("#fcat").value;
+      $("#tb").innerHTML = st.prods.filter(p => (!fc || p.categoria_id === fc) && p.nombre.toLowerCase().includes(q)).map(p =>
+        '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.nombre) + "</td><td>" + esc(catNombre(p.categoria_id)) + "</td><td>" + money(p.precio) +
+        '</td><td><select class="disp" aria-label="Disponibilidad">' + Object.keys(ETQ).map(k => '<option value="' + k + '"' + (p.disponibilidad === k ? " selected" : "") + ">" + ETQ[k] + "</option>").join("") +
+        "</select></td><td>" + (p.visible ? "Sí" : "No") + '</td><td><button class="btn sec chico ed"><span>Editar</span></button></td></tr>').join("");
+    };
+    pintar();
+    $("#buscar").oninput = pintar; $("#fcat").onchange = pintar;
+    $("#nuevo").onclick = () => formProducto(null);
+    $("#tb").onclick = (e) => { const b = e.target.closest(".ed"); if (b) formProducto(st.prods.find(p => p.id === b.closest("tr").dataset.id)); };
+    $("#tb").onchange = async (e) => {
+      if (!e.target.classList.contains("disp")) return;
+      try { await API.call("disponibilidad.set", { producto_id: e.target.closest("tr").dataset.id, estado: e.target.value }); toast("Disponibilidad actualizada", "ok"); }
+      catch (err) { fail(err); }
+    };
+  }
+  function formProducto(p) {
+    p = p || { nombre: "", descripcion: "", precio: 0, categoria_id: st.cats[0] && st.cats[0].id, imagen_url: "", visible: true, orden: st.prods.length + 1, variantes: [], complementos: [] };
+    $("#form").innerHTML = '<div class="panel"><h2 style="font-size:1.5rem">' + (p.id ? "Editar" : "Nuevo") + ' producto</h2>' +
+      '<label>Nombre</label><input id="f_nombre" value="' + esc(p.nombre) + '">' +
+      '<label>Descripción</label><textarea id="f_desc">' + esc(p.descripcion) + "</textarea>" +
+      '<div class="fila"><div><label>Precio base</label><input id="f_precio" type="number" min="0" step="0.5" value="' + p.precio + '"></div>' +
+      '<div><label>Categoría</label><select id="f_cat">' + st.cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === p.categoria_id ? " selected" : "") + ">" + esc(c.nombre) + "</option>").join("") + "</select></div>" +
+      '<div><label>Orden</label><input id="f_orden" type="number" value="' + p.orden + '"></div></div>' +
+      '<label>URL de la imagen (se conecta en la Fase 2)</label><input id="f_img" value="' + esc(p.imagen_url) + '">' +
+      '<label>Variantes (JSON — el editor visual llega en la Fase 4)</label><textarea id="f_var" style="min-height:140px;font-family:monospace">' + esc(JSON.stringify(p.variantes, null, 1)) + "</textarea>" +
+      '<label>Complementos (JSON)</label><textarea id="f_comp" style="font-family:monospace">' + esc(JSON.stringify(p.complementos, null, 1)) + "</textarea>" +
+      '<label><input type="checkbox" id="f_vis" style="width:auto;min-height:0"' + (p.visible ? " checked" : "") + "> Visible en el menú</label>" +
+      '<div class="fila" style="margin-top:14px"><button class="btn" id="f_ok"><span>Guardar</span></button><button class="btn sec" id="f_no"><span>Cancelar</span></button></div></div>';
+    $("#form").scrollIntoView({ behavior: "smooth" });
+    $("#f_no").onclick = () => $("#form").innerHTML = "";
+    $("#f_ok").onclick = (ev) => busy(ev.currentTarget, async () => {
+      let variantes, complementos;
+      try { variantes = JSON.parse($("#f_var").value || "[]"); complementos = JSON.parse($("#f_comp").value || "[]"); }
+      catch (e) { return toast("El JSON de variantes/complementos tiene un error de formato.", "err"); }
+      try {
+        await API.call("productos.guardar", { id: p.id, nombre: $("#f_nombre").value, descripcion: $("#f_desc").value, precio: $("#f_precio").value,
+          categoria_id: $("#f_cat").value, orden: $("#f_orden").value, imagen_url: $("#f_img").value, visible: $("#f_vis").checked, variantes, complementos });
+        toast("Producto guardado", "ok"); vProductos();
+      } catch (e) { fail(e); }
+    });
+  }
+
+  // ---------- CATEGORÍAS ----------
+  async function vCategorias() {
+    await cargarCatalogo();
+    $("#vista").innerHTML = '<div class="panel tabla-wrap"><table><thead><tr><th>Orden</th><th>Nombre</th><th>Descripción</th><th>Visible</th><th></th></tr></thead><tbody>' +
+      st.cats.map(c => '<tr data-id="' + esc(c.id) + '"><td><input class="o" type="number" value="' + c.orden + '" style="width:80px"></td><td><input class="n" value="' + esc(c.nombre) + '"></td><td><input class="d" value="' + esc(c.descripcion) + '"></td><td><input class="v" type="checkbox" style="width:auto;min-height:0"' + (c.visible ? " checked" : "") + '></td><td><button class="btn chico gu"><span>Guardar</span></button></td></tr>').join("") +
+      '</tbody></table></div><div class="panel"><h2 style="font-size:1.3rem">Nueva categoría</h2><div class="fila"><input id="nc_n" placeholder="Nombre"><input id="nc_d" placeholder="Descripción"><button class="btn am" id="nc_ok"><span>Agregar</span></button></div></div>';
+    $("tbody").onclick = (e) => { const b = e.target.closest(".gu"); if (!b) return; const tr = b.closest("tr");
+      busy(b, async () => { try { await API.call("categorias.guardar", { id: tr.dataset.id, nombre: $(".n", tr).value, descripcion: $(".d", tr).value, orden: $(".o", tr).value, visible: $(".v", tr).checked }); toast("Categoría guardada", "ok"); } catch (er) { fail(er); } }); };
+    $("#nc_ok").onclick = (ev) => busy(ev.currentTarget, async () => { try { await API.call("categorias.guardar", { nombre: $("#nc_n").value, descripcion: $("#nc_d").value, orden: st.cats.length + 1 }); toast("Categoría creada", "ok"); vCategorias(); } catch (e) { fail(e); } });
+  }
+
+  // ---------- USUARIOS ----------
+  async function vUsuarios() {
+    const us = await API.call("usuarios.listar");
+    $("#vista").innerHTML = '<div class="panel tabla-wrap"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      us.map(u => '<tr data-id="' + esc(u.id) + '" data-u="' + esc(u.usuario) + '" data-n="' + esc(u.nombre) + '" data-r="' + esc(u.rol) + '" data-e="' + esc(u.estado) + '"><td>' + esc(u.usuario) + "</td><td>" + esc(u.nombre) + "</td><td>" + esc(u.rol) + "</td><td>" + esc(u.estado) +
+        '</td><td><button class="btn sec chico tg"><span>' + (u.estado === "activo" ? "Desactivar" : "Activar") + '</span></button> <button class="btn sec chico rp"><span>Nueva contraseña</span></button></td></tr>').join("") +
+      '</tbody></table></div><div class="panel"><h2 style="font-size:1.3rem">Nuevo usuario</h2><div class="fila"><input id="nu_u" placeholder="usuario (sin espacios)"><input id="nu_n" placeholder="Nombre"><select id="nu_r"><option value="empleado">Empleado</option><option value="admin">Administrador</option></select><input id="nu_p" type="text" placeholder="Contraseña temporal (8+)"></div><button class="btn am" id="nu_ok" style="margin-top:12px"><span>Crear usuario</span></button></div>';
+    $("tbody").onclick = (e) => { const tr = e.target.closest("tr"); if (!tr) return; const d = tr.dataset;
+      const base = { id: d.id, usuario: d.u, nombre: d.n, rol: d.r, estado: d.e };
+      if (e.target.closest(".tg")) busy(e.target.closest(".tg"), async () => { try { await API.call("usuarios.guardar", { ...base, estado: d.e === "activo" ? "inactivo" : "activo" }); vUsuarios(); } catch (er) { fail(er); } });
+      if (e.target.closest(".rp")) { const np = prompt("Nueva contraseña temporal para " + d.u + " (mínimo 8 caracteres):"); if (np) busy(e.target.closest(".rp"), async () => { try { await API.call("usuarios.guardar", { ...base, password: np }); toast("Contraseña actualizada. Deberá cambiarla al entrar.", "ok"); } catch (er) { fail(er); } }); } };
+    $("#nu_ok").onclick = (ev) => busy(ev.currentTarget, async () => { try { await API.call("usuarios.guardar", { usuario: $("#nu_u").value, nombre: $("#nu_n").value, rol: $("#nu_r").value, password: $("#nu_p").value }); toast("Usuario creado", "ok"); vUsuarios(); } catch (e) { fail(e); } });
+  }
+
+  // ---------- CONFIGURACIÓN ----------
+  async function vConfig() {
+    const c = await API.call("config.get");
+    const claves = Object.keys(c);
+    $("#vista").innerHTML = '<div class="panel"><p style="margin-top:0;color:var(--tft-texto-suave)">Los datos bancarios y de Wi-Fi son privados: no salen en el menú público.</p>' +
+      claves.map(k => '<label for="c_' + esc(k) + '">' + esc(k) + '</label><input id="c_' + esc(k) + '" data-k="' + esc(k) + '" value="' + esc(c[k]) + '">').join("") +
+      '<button class="btn" id="c_ok" style="margin-top:16px"><span>Guardar configuración</span></button></div>';
+    $("#c_ok").onclick = (ev) => busy(ev.currentTarget, async () => {
+      const valores = {}; $$("input[data-k]").forEach(i => { if (String(c[i.dataset.k]) !== i.value) valores[i.dataset.k] = i.value; });
+      if (!Object.keys(valores).length) return toast("No hay cambios.");
+      try { await API.call("config.set", { valores }); toast("Configuración guardada", "ok"); } catch (e) { fail(e); }
+    });
+  }
+
+  // ---------- ACTIVIDAD ----------
+  async function vActividad() {
+    const a = await API.call("auditoria.listar");
+    $("#vista").innerHTML = '<div class="panel tabla-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>' +
+      a.map(r => "<tr><td>" + esc(new Date(r.fecha).toLocaleString("es-MX")) + "</td><td>" + esc(r.usuario) + "</td><td>" + esc(r.accion) + "</td><td>" + esc(r.detalle) + "</td></tr>").join("") + "</tbody></table></div>";
+  }
+
+  const VISTAS = { productos: vProductos, categorias: vCategorias, usuarios: vUsuarios, config: vConfig, actividad: vActividad };
+  async function ir(t) {
+    $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+    $("#vista").innerHTML = "<p>Cargando…</p>";
+    try { await VISTAS[t](); } catch (e) { $("#vista").innerHTML = '<div class="panel">' + esc(e.message) + "</div>"; }
+  }
+  $("#tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) ir(b.dataset.t); };
+  ir("productos");
+})();

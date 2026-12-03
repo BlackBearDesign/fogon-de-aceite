@@ -1,0 +1,9 @@
+{
+  "name": "Fogón de Aceite",
+  "short_name": "Fogón",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0e0907",
+  "theme_color": "#0e0907",
+  "icons": [{"src": "assets/img/logo.png", "sizes": "400x400", "type": "image/png"}]
+}
