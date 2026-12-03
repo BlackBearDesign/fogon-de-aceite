@@ -1,6 +1,7 @@
-NOMBRES DE LAS FOTOS DE PRODUCTOS (PNG, fondo transparente, cuadradas ~800x800, menos de 300 KB)
-Súbelas a docs/assets/img/productos/ con EXACTAMENTE estos nombres:
+NOMBRES DE LAS FOTOS (PNG, fondo transparente, cuadradas ~800x800, menos de 300 KB)
+Súbelas a docs/assets/img/productos/ con EXACTAMENTE estos nombres.
 
+== TORTAS ==
 torta-jamon.png   ->  Torta de jamón
 torta-huevo.png   ->  Torta de huevo
 torta-chorizo.png   ->  Torta de chorizo
@@ -15,18 +16,44 @@ torta-huevo-chorizo.png   ->  Torta de huevo con chorizo
 torta-huevo-salchicha.png   ->  Torta de huevo con salchicha
 torta-milanesa-cerdo.png   ->  Torta de milanesa de cerdo
 torta-cubana.png   ->  Torta cubana
-torta-chilaquiles-sencilla.png   ->  Torta de chilaquiles sencilla
-torta-chilaquiles-proteina.png   ->  Torta de chilaquiles con proteína
+torta-chilaquiles-verdes.png   ->  Torta de chilaquiles verdes
+torta-chilaquiles-roja-chipotle.png   ->  Torta de chilaquiles roja chipotle
+torta-chilaquiles-roja-serrano.png   ->  Torta de chilaquiles roja serrano
+torta-chilaquiles-mole.png   ->  Torta de chilaquiles mole poblano
+torta-chilaquiles-proteina-verdes.png   ->  Torta de chilaquiles verdes con proteína
+torta-chilaquiles-proteina-roja-chipotle.png   ->  Torta de chilaquiles roja chipotle con proteína
+torta-chilaquiles-proteina-roja-serrano.png   ->  Torta de chilaquiles roja serrano con proteína
+torta-chilaquiles-proteina-mole.png   ->  Torta de chilaquiles mole poblano con proteína
+
+== HOT DOGS ==
 hotdog-sencillo.png   ->  Hot dog sencillo
 hotdog-tocino-jamon.png   ->  Hot dog con tocino y jamón
+
+== CEMITAS ==
 cemita-milanesa-cerdo.png   ->  Cemita de milanesa de cerdo
 cemita-pechuga-pollo.png   ->  Cemita de pechuga de pollo
+
+== NACHOS ==
 nachos.png   ->  Nachos
-chilaquiles-promo.png   ->  Chilaquiles de promoción
-enchiladas-4.png   ->  Enchiladas (4 piezas)
+
+== PLATILLOS ==
+chilaquiles-promo-verdes.png   ->  Chilaquiles verdes con pollo
+chilaquiles-promo-roja-chipotle.png   ->  Chilaquiles roja chipotle con pollo
+chilaquiles-promo-roja-serrano.png   ->  Chilaquiles roja serrano con pollo
+chilaquiles-promo-mole.png   ->  Chilaquiles mole poblano con pollo
+enchiladas-verdes.png   ->  Enchiladas verdes con pollo (4 piezas)
+enchiladas-roja-chipotle.png   ->  Enchiladas roja chipotle con pollo (4 piezas)
+enchiladas-roja-serrano.png   ->  Enchiladas roja serrano con pollo (4 piezas)
+enchiladas-mole.png   ->  Enchiladas mole poblano con pollo (4 piezas)
 flautas-orden-4.png   ->  Flautas de 22 cm (orden de 4)
 flauta-pieza.png   ->  Flauta de 22 cm (por pieza)
-agua-sabor.png   ->  Agua de sabor
+
+== BEBIDAS Y PAN ==
+agua-limon-pepino.png   ->  Agua de limón con pepino
+agua-horchata-arroz.png   ->  Agua de horchata de arroz
+agua-horchata-coco.png   ->  Agua de horchata de coco
+agua-jamaica.png   ->  Agua de jamaica
+agua-tamarindo.png   ->  Agua de tamarindo
 cafe-americano.png   ->  Café americano
 cafe-americano-crema.png   ->  Café americano con crema para café
 cafe-olla.png   ->  Café de olla
