@@ -3,7 +3,8 @@
   const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Agotado" };
   const COLORES = ["negro", "rojo", "negro", "amarillo"];
   const KEY = "tft_menu_v2";
-  let ultimo = "", apiListo = false;
+  let ultimo = "", apiListo = false; const T0 = Date.now();
+  const listo = () => { const c = document.getElementById("cargando"); if (c) setTimeout(() => c.classList.add("fuera"), Math.max(0, 900 - (Date.now() - T0))); };
 
   // Si no hay foto, se muestra el logo tenue (sin romper el diseño)
   window.TFTimg = function (img) {
@@ -16,6 +17,7 @@
   };
 
   function render(d) {
+    const ing = window.TFT_ING || {}; d.productos.forEach(p => { if (!p.ingredientes) p.ingredientes = ing[p.id] || []; });
     const firma = JSON.stringify(d); if (firma === ultimo) return; ultimo = firma;
     const c = Object.assign({}, d.config || {}, window.TFT_CONFIG.NEGOCIO || {});
     if (c.nombre_negocio) { document.title = c.nombre_negocio + " — Menú"; const w = c.nombre_negocio.split(" "); const u = w.pop(); $("#nombre").innerHTML = esc(w.join(" ")) + " <span>" + esc(u) + "</span>"; }
@@ -36,23 +38,25 @@
             '<div class="precio">' + desde + money(p.precio) + "</div></div>" +
             '<div class="cuerpo"><h3>' + esc(p.nombre) + "</h3>" + (p.descripcion ? "<p>" + esc(p.descripcion) + "</p>" : "") +
             (chips ? '<div class="chips">' + chips + "</div>" : "") +
-            '<span class="tag ' + esc(p.disponibilidad) + '">' + (ETQ[p.disponibilidad] || "") + "</span></div></article>";
+            '<div class="pie-card"><span class="tag ' + esc(p.disponibilidad) + '">' + (ETQ[p.disponibilidad] || "") + "</span>" +
+            (p.disponibilidad === "agotado" ? "" : '<button class="btn chico add" data-id="' + esc(p.id) + '"><span>Agregar</span></button>') + "</div></div></article>";
         }).join("") + "</div></div></section>";
     }).join("");
 
+    window.TFT_DATA = { productos: d.productos, config: c };
     const wa = c.whatsapp_pedidos ? String(c.whatsapp_pedidos) : "";
     $("#pie").innerHTML = (wa ? '<p class="pedido">¡Haz tu pedido!</p><p><a href="https://wa.me/' + esc(wa) + '">' + esc(wa.replace(/^52/, "")) + "</a></p>" : "") +
       (c.horario ? "<p>Horario: " + esc(c.horario) + (c.dias_servicio ? " · " + esc(c.dias_servicio) : "") + "</p>" : "") +
       (c.direccion ? "<p>" + esc(c.direccion) + "</p>" : "");
+    listo();
   }
 
-  // 1) Pintar al instante: última versión guardada, o el catálogo inicial incluido en el sitio
+  // 1) Pintar al instante: última versión guardada o el catálogo inicial del sitio
+  const snap = fetch("assets/data/menu-inicial.json").then(r => r.json()).then(s => { window.TFT_ING = {}; s.productos.forEach(p => window.TFT_ING[p.id] = p.ingredientes || []); return s; }).catch(() => null);
   let cache = null; try { cache = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (cache) render(cache);
-  else fetch("assets/data/menu-inicial.json").then(r => r.json()).then(d => { if (!apiListo) render(d); }).catch(() => {});
-
+  snap.then(s => { if (cache) render(cache); else if (s && !apiListo) render(s); });
   // 2) Actualizar en segundo plano con los datos reales (precios, agotados…)
-  API.call("menu.publico", {}, { sinToken: true }).then(d => {
+  snap.then(() => API.call("menu.publico", {}, { sinToken: true })).then(d => {
     apiListo = true; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} render(d);
-  }).catch(e => { if (!ultimo) $("#menu").innerHTML = '<div class="wrap"><div class="panel">No se pudo cargar el menú. ' + esc(e.message) + "</div></div>"; });
+  }).catch(e => { if (!ultimo) $("#menu").innerHTML = '<div class="wrap"><div class="panel">No se pudo cargar el menú. ' + esc(e.message) + "</div></div>"; listo(); });
 })();
