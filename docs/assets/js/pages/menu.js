@@ -1,37 +1,58 @@
-(async function () {
+(function () {
   const { esc, money, $ } = UI;
   const ETQ = { disponible: "Disponible", limitado: "Pocas piezas", agotado: "Agotado" };
-  try {
-    const d = await API.call("menu.publico", {}, { sinToken: true });
+  const COLORES = ["negro", "rojo", "negro", "amarillo"];
+  const KEY = "tft_menu_v2";
+  let ultimo = "", apiListo = false;
+
+  // Si no hay foto, se muestra el logo tenue (sin romper el diseño)
+  window.TFTimg = function (img) {
+    const d = document.createElement("div"); d.className = "foto vacia";
+    d.innerHTML = '<img src="assets/img/logo.png" alt="">'; img.replaceWith(d);
+  };
+  const foto = (p) => {
+    const src = p.imagen_url || "assets/img/productos/" + p.id.replace(/^prod_/, "") + ".png";
+    return '<img class="foto" loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(p.nombre) + '" onerror="TFTimg(this)">';
+  };
+
+  function render(d) {
+    const firma = JSON.stringify(d); if (firma === ultimo) return; ultimo = firma;
     const c = Object.assign({}, d.config || {}, window.TFT_CONFIG.NEGOCIO || {});
-    if (c.nombre_negocio) { document.title = c.nombre_negocio + " — Menú"; const w = c.nombre_negocio.split(" "); const ult = w.pop(); $("#nombre").innerHTML = esc(w.join(" ")) + " <span>" + esc(ult) + "</span>"; }
-    if (c.eslogan) $("#eslogan").textContent = c.eslogan;
-    $("#menu").innerHTML = d.categorias.map(k => {
+    if (c.nombre_negocio) { document.title = c.nombre_negocio + " — Menú"; const w = c.nombre_negocio.split(" "); const u = w.pop(); $("#nombre").innerHTML = esc(w.join(" ")) + " <span>" + esc(u) + "</span>"; }
+    $("#eslogan").textContent = c.eslogan || "";
+    $("#aviso").textContent = c.entrega || "";
+
+    $("#menu").innerHTML = d.categorias.map((k, i) => {
       const prods = d.productos.filter(p => p.categoria_id === k.id);
       if (!prods.length) return "";
-      return '<section class="seccion" id="cat-' + esc(k.id) + '"><h2>' + esc(k.nombre) + "</h2>" +
-        (k.descripcion ? '<p class="nota">' + esc(k.descripcion) + "</p>" : "") +
+      const slug = k.id.replace(/^cat_/, "");
+      return '<section class="bloque ' + COLORES[i % COLORES.length] + '" id="' + esc(k.id) + '"><div class="wrap">' +
+        '<header class="bloque-cab"><div><h2>' + esc(k.nombre) + "</h2>" + (k.descripcion ? "<p>" + esc(k.descripcion) + "</p>" : "") + "</div>" +
+        '<img class="cat-img" src="assets/img/categorias/' + esc(slug) + '.png" alt="" onerror="this.remove()"></header>' +
         '<div class="rejilla">' + prods.map(p => {
-          const desde = (p.variantes && p.variantes.length) ? "<small>desde </small>" : "";
-          const foto = p.imagen_url ? 'style="background-image:url(\'' + esc(p.imagen_url) + '\')"' : "";
-          const opts = (p.variantes || []).map(v => esc(v.nombre) + ": " + v.opciones.map(o => esc(o.nombre)).join(", ")).join(" · ");
-          return '<article class="prod ' + (p.disponibilidad === "agotado" ? "agotado" : "") + '">' +
-            '<div class="foto" ' + foto + ">" + (p.imagen_url ? "" : "FT") + "</div>" +
-            '<div class="cuerpo"><h3>' + esc(p.nombre) + "</h3>" +
-            (p.descripcion ? "<p>" + esc(p.descripcion) + "</p>" : "") +
-            (opts ? "<p>" + opts + "</p>" : "") +
-            '<div class="precio">' + desde + money(p.precio) + "</div>" +
+          const desde = (p.variantes && p.variantes.length) ? "<small>desde</small>" : "";
+          const chips = (p.variantes || []).slice(0, 2).map(v => v.opciones.slice(0, 4).map(o => "<span>" + esc(o.nombre) + "</span>").join("")).join("");
+          return '<article class="prod ' + (p.disponibilidad === "agotado" ? "agotado" : "") + '"><div class="fotow">' + foto(p) +
+            '<div class="precio">' + desde + money(p.precio) + "</div></div>" +
+            '<div class="cuerpo"><h3>' + esc(p.nombre) + "</h3>" + (p.descripcion ? "<p>" + esc(p.descripcion) + "</p>" : "") +
+            (chips ? '<div class="chips">' + chips + "</div>" : "") +
             '<span class="tag ' + esc(p.disponibilidad) + '">' + (ETQ[p.disponibilidad] || "") + "</span></div></article>";
-        }).join("") + "</div></section>";
+        }).join("") + "</div></div></section>";
     }).join("");
 
-    if (c.whatsapp_pedidos) c.whatsapp_pedidos = String(c.whatsapp_pedidos);
-    const wa = c.whatsapp_pedidos ? '<p class="pedido">¡Haz tu pedido!</p><p><a href="https://wa.me/' + esc(c.whatsapp_pedidos) + '">' + esc(String(c.whatsapp_pedidos).replace(/^52/, "")) + "</a></p>" : "";
-    $("#pie").innerHTML = wa +
+    const wa = c.whatsapp_pedidos ? String(c.whatsapp_pedidos) : "";
+    $("#pie").innerHTML = (wa ? '<p class="pedido">¡Haz tu pedido!</p><p><a href="https://wa.me/' + esc(wa) + '">' + esc(wa.replace(/^52/, "")) + "</a></p>" : "") +
       (c.horario ? "<p>Horario: " + esc(c.horario) + (c.dias_servicio ? " · " + esc(c.dias_servicio) : "") + "</p>" : "") +
-      (c.direccion ? "<p>" + esc(c.direccion) + "</p>" : "") +
-      (c.entrega ? "<p>" + esc(c.entrega) + "</p>" : "");
-  } catch (e) {
-    $("#menu").innerHTML = '<div class="panel">No se pudo cargar el menú. ' + esc(e.message) + "</div>";
+      (c.direccion ? "<p>" + esc(c.direccion) + "</p>" : "");
   }
+
+  // 1) Pintar al instante: última versión guardada, o el catálogo inicial incluido en el sitio
+  let cache = null; try { cache = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (cache) render(cache);
+  else fetch("assets/data/menu-inicial.json").then(r => r.json()).then(d => { if (!apiListo) render(d); }).catch(() => {});
+
+  // 2) Actualizar en segundo plano con los datos reales (precios, agotados…)
+  API.call("menu.publico", {}, { sinToken: true }).then(d => {
+    apiListo = true; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} render(d);
+  }).catch(e => { if (!ultimo) $("#menu").innerHTML = '<div class="wrap"><div class="panel">No se pudo cargar el menú. ' + esc(e.message) + "</div></div>"; });
 })();

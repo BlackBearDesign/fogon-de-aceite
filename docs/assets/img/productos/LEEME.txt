@@ -1,0 +1,35 @@
+NOMBRES DE LAS FOTOS DE PRODUCTOS (PNG, fondo transparente, cuadradas ~800x800, menos de 300 KB)
+Súbelas a esta carpeta con EXACTAMENTE estos nombres:
+
+torta-jamon.png   ->  Torta de jamón
+torta-huevo.png   ->  Torta de huevo
+torta-chorizo.png   ->  Torta de chorizo
+torta-salchicha.png   ->  Torta de salchicha
+torta-queso-puerco.png   ->  Torta de queso de puerco
+torta-huevo-queso-puerco.png   ->  Torta de huevo con queso de puerco
+torta-milanesa-pollo.png   ->  Torta de milanesa de pollo
+torta-chorizo-queso.png   ->  Torta de chorizo con queso
+torta-huevo-jamon.png   ->  Torta de huevo con jamón
+torta-huevo-rajas.png   ->  Torta de huevo con rajas
+torta-huevo-chorizo.png   ->  Torta de huevo con chorizo
+torta-huevo-salchicha.png   ->  Torta de huevo con salchicha
+torta-milanesa-cerdo.png   ->  Torta de milanesa de cerdo
+torta-cubana.png   ->  Torta cubana
+chilaquiles-sencillo.png   ->  Torta de chilaquiles sencilla
+chilaquiles-proteina.png   ->  Torta de chilaquiles con proteína
+chilaquiles-promo.png   ->  Chilaquiles de promoción
+enchiladas-4.png   ->  Enchiladas (4 piezas)
+flautas-orden-4.png   ->  Flautas de 22 cm (orden de 4)
+flauta-pieza.png   ->  Flauta de 22 cm (por pieza)
+hotdog-sencillo.png   ->  Hot dog sencillo
+hotdog-tocino-jamon.png   ->  Hot dog con tocino y jamón
+cemita-milanesa-cerdo.png   ->  Cemita de milanesa de cerdo
+cemita-pechuga-pollo.png   ->  Cemita de pechuga de pollo
+nachos.png   ->  Nachos
+agua-sabor.png   ->  Agua de sabor
+cafe-americano.png   ->  Café americano
+cafe-americano-crema.png   ->  Café americano con crema para café
+cafe-olla.png   ->  Café de olla
+pan-dulce.png   ->  Pan de dulce
+
+OPCIONAL: fotos de categoría en ../categorias/ (ej. tortas.png, aguas.png, cafe.png) y banner principal ../hero.png

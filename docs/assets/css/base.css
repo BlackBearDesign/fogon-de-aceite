@@ -115,3 +115,30 @@ th { color: var(--tft-texto-suave); font-weight: 600; font-size: .82rem; }
 .pie .pedido { font-family: var(--f-marker); font-size: 1.1rem; color: var(--tft-acento2); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===== Menú público: bloques de color tipo cartel ===== */
+.hero-img { margin-left: auto; max-height: 150px; width: auto; }
+.lema { font-family: var(--f-marker); font-size: clamp(1.1rem, 4vw, 1.7rem); color: var(--tft-acento2); margin-block: 14px 0; }
+.lema span { color: #fff; font-family: var(--f-cuerpo); font-size: .9rem; font-weight: 700; margin-left: 8px; }
+.bloque { position: relative; padding: 52px 0 60px; margin-block: -14px; clip-path: polygon(0 3%, 100% 0, 100% 97%, 0 100%); }
+.bloque.rojo { background: var(--tft-acento1); }
+.bloque.amarillo { background: var(--tft-acento2); color: #000; }
+.bloque-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.bloque-cab h2 { font-size: clamp(2.2rem, 8vw, 4rem); text-transform: uppercase; font-style: italic; transform: skewX(-6deg); text-shadow: 3px 3px 0 #000; color: #fff; }
+.bloque.amarillo .bloque-cab h2 { text-shadow: 3px 3px 0 #fff; color: #000; }
+.bloque.negro .bloque-cab h2 { color: var(--tft-acento2); }
+.bloque-cab p { margin: 6px 0 0; font-weight: 700; max-width: 46ch; }
+.cat-img { max-height: 130px; width: auto; max-width: 40%; filter: drop-shadow(0 6px 8px #000a); }
+.bloque .rejilla { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.prod { background: #0a0a0a; border: 2px solid #000; box-shadow: 0 6px 0 #0006; }
+.fotow { position: relative; aspect-ratio: 1/1; display: grid; place-items: center; padding: 12px; background: radial-gradient(circle at 50% 62%, #2c2c2c, #0a0a0a 72%); }
+.prod .fotow .foto { width: 100%; height: 100%; aspect-ratio: auto; background: none; object-fit: contain; filter: drop-shadow(0 10px 10px #000b); }
+.prod .fotow .foto.vacia { display: grid; place-items: center; }
+.prod .fotow .foto.vacia img { width: 42%; opacity: .22; filter: grayscale(1); }
+.fotow .precio { position: absolute; top: 8px; right: 8px; width: 78px; height: 78px; border-radius: 50%; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.8rem; line-height: .95; transform: rotate(8deg); box-shadow: 0 3px 0 #000; border: 2px solid #000; }
+.bloque.amarillo .fotow .precio { background: var(--tft-acento1); color: #fff; }
+.fotow .precio small { font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+.prod .cuerpo { gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips span { background: #222; color: #ddd; font-size: .7rem; padding: 2px 7px; border-radius: 3px; }
+@media (max-width: 520px) { .bloque .rejilla { grid-template-columns: repeat(2, 1fr); gap: 10px; } .fotow .precio { width: 62px; height: 62px; font-size: 1.4rem; } .cat-img { display: none; } }
