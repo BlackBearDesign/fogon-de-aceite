@@ -43,7 +43,7 @@
       '<div class="fila"><div><label>Precio base</label><input id="f_precio" type="number" min="0" step="0.5" value="' + p.precio + '"></div>' +
       '<div><label>Categoría</label><select id="f_cat">' + st.cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === p.categoria_id ? " selected" : "") + ">" + esc(c.nombre) + "</option>").join("") + "</select></div>" +
       '<div><label>Orden</label><input id="f_orden" type="number" value="' + p.orden + '"></div></div>' +
-      '<label>URL de la imagen (se conecta en la Fase 2)</label><input id="f_img" value="' + esc(p.imagen_url) + '">' +
+      '<label>Foto del producto (PNG o JPG; se optimiza sola)</label><input id="f_file" type="file" accept="image/*"><label>URL de la imagen</label><input id="f_img" value="' + esc(p.imagen_url) + '">' +
       '<label>Variantes (JSON — el editor visual llega en la Fase 4)</label><textarea id="f_var" style="min-height:140px;font-family:monospace">' + esc(JSON.stringify(p.variantes, null, 1)) + "</textarea>" +
       '<label>Extras con costo (JSON)</label><textarea id="f_comp" style="font-family:monospace">' + esc(JSON.stringify(p.complementos, null, 1)) + "</textarea>" +
       '<label>Ingredientes que lleva (JSON, el cliente puede quitarlos)</label><textarea id="f_ing" style="font-family:monospace">' + esc(JSON.stringify(p.ingredientes || [])) + "</textarea>" +
@@ -51,6 +51,8 @@
       '<div class="fila" style="margin-top:14px"><button class="btn" id="f_ok"><span>Guardar</span></button><button class="btn sec" id="f_no"><span>Cancelar</span></button></div></div>';
     $("#form").scrollIntoView({ behavior: "smooth" });
     $("#f_no").onclick = () => $("#form").innerHTML = "";
+    $("#f_file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (!p.id) { e.target.value = ""; return toast("Guarda el producto primero y luego sube la foto.", "err"); }
+      try { toast("Subiendo foto…"); const r = await subir(f, "producto", p.id); $("#f_img").value = r.url; toast("Foto subida y asignada", "ok"); } catch (er) { fail(er); } };
     $("#f_ok").onclick = (ev) => busy(ev.currentTarget, async () => {
       let variantes, complementos, ingredientes;
       try { variantes = JSON.parse($("#f_var").value || "[]"); complementos = JSON.parse($("#f_comp").value || "[]"); ingredientes = JSON.parse($("#f_ing").value || "[]"); }
@@ -109,7 +111,81 @@
       a.map(r => "<tr><td>" + esc(new Date(r.fecha).toLocaleString("es-MX")) + "</td><td>" + esc(r.usuario) + "</td><td>" + esc(r.accion) + "</td><td>" + esc(r.detalle) + "</td></tr>").join("") + "</tbody></table></div>";
   }
 
-  const VISTAS = { productos: vProductos, categorias: vCategorias, usuarios: vUsuarios, config: vConfig, actividad: vActividad };
+  // ---------- FOTOS (se optimizan en el navegador y se guardan en tu Google Drive) ----------
+  async function reducir(file, max) {
+    const url = URL.createObjectURL(file), img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL("image/png").split(",")[1];
+  }
+  async function subir(file, tipo, id) { let b = await reducir(file, 900); if (b.length > 3.5e6) b = await reducir(file, 640); return API.call("imagen.subir", { tipo, id, mime: "image/png", base64: b }); }
+
+  // ---------- PROMOCIONES ----------
+  const toYmd = (s) => s ? Number(s.replace(/-/g, "")) : "", fromYmd = (n) => n ? String(n).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") : "";
+  const toMin = (s) => s ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)) : "", fromMin = (n) => n === "" || n == null ? "" : String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+  async function vPromos() {
+    await cargarCatalogo(); const L = await API.call("promos.listar");
+    $("#vista").innerHTML = '<div class="panel"><button class="btn am" id="np"><span>Nueva promoción</span></button> <span class="suave">Las promociones usan tus productos y no cambian sus precios.</span></div><div class="panel tabla-wrap"><table><thead><tr><th>Orden</th><th>Promoción</th><th>Precio</th><th>Estado</th><th>Vigencia</th><th></th></tr></thead><tbody>' +
+      L.map(x => '<tr data-id="' + esc(x.id) + '"><td>' + x.orden + "</td><td>" + esc(x.nombre) + (x.destacada ? " ★" : "") + "</td><td>" + money(x.precio) + '</td><td><span class="tag">' + esc(x.estado_efectivo) + "</span></td><td>" + (fromYmd(x.inicio) || "—") + " → " + (fromYmd(x.fin) || "—") + '</td><td><button class="btn sec chico ed"><span>Editar</span></button></td></tr>').join("") + '</tbody></table></div><div id="form"></div>';
+    $("#np").onclick = () => formPromo(null);
+    $("tbody").onclick = (e) => { const b = e.target.closest(".ed"); if (b) formPromo(L.find(x => x.id === b.closest("tr").dataset.id)); };
+  }
+  function formPromo(x) {
+    x = x || { nombre: "", descripcion: "", precio: 0, estado: "borrador", inicio: "", fin: "", dias: "1,2,3,4,5,6,7", hora_inicio: "", hora_fin: "", destacada: false, orden: 1, items: [], imagen_url: "" };
+    const items = x.items.map(i => ({ pid: i.pid, cant: i.cant, nombre: i.nombre })), dias = String(x.dias || "").split(","), DN = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    $("#form").innerHTML = '<div class="panel"><h2 style="font-size:1.5rem">' + (x.id ? "Editar" : "Nueva") + ' promoción</h2><label>Nombre</label><input id="p_n" value="' + esc(x.nombre) + '"><label>Descripción</label><input id="p_d" value="' + esc(x.descripcion) + '">' +
+      '<div class="fila"><div><label>Precio promocional</label><input id="p_p" type="number" min="0" step="0.5" value="' + x.precio + '"></div><div><label>Estado</label><select id="p_e">' + ["borrador", "activa", "programada", "pausada", "finalizada", "archivada"].map(s => '<option' + (s === x.estado ? " selected" : "") + ">" + s + "</option>").join("") + '</select></div><div><label>Orden</label><input id="p_o" type="number" value="' + x.orden + '"></div></div>' +
+      '<div class="fila"><div><label>Desde (fecha)</label><input id="p_i" type="date" value="' + fromYmd(x.inicio) + '"></div><div><label>Hasta (fecha)</label><input id="p_f" type="date" value="' + fromYmd(x.fin) + '"></div><div><label>Hora inicio</label><input id="p_hi" type="time" value="' + fromMin(x.hora_inicio) + '"></div><div><label>Hora fin</label><input id="p_hf" type="time" value="' + fromMin(x.hora_fin) + '"></div></div>' +
+      "<label>Días</label><div class=\"fila\" style=\"gap:6px\">" + DN.map((n, i) => '<label class="op" style="flex:0 0 auto"><input type="checkbox" class="dia" value="' + (i + 1) + '"' + (dias.includes(String(i + 1)) ? " checked" : "") + "> " + n + "</label>").join("") + "</div>" +
+      '<label class="op"><input type="checkbox" id="p_dest"' + (x.destacada ? " checked" : "") + '> Destacar arriba de las demás</label><label>Productos incluidos</label><div id="pi"></div><div class="fila" style="align-items:end"><select id="pi_p">' + st.prods.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nombre) + "</option>").join("") + '</select><input id="pi_c" type="number" min="1" value="1" style="flex:0 0 90px"><button class="btn sec" id="pi_a"><span>Agregar</span></button></div>' +
+      '<label>Foto de la promoción</label><input id="p_file" type="file" accept="image/*"><input id="p_img" type="hidden" value="' + esc(x.imagen_url) + '"><div class="fila" style="margin-top:14px"><button class="btn" id="p_ok"><span>Guardar</span></button><button class="btn sec" id="p_no"><span>Cancelar</span></button></div></div>';
+    const pintaI = () => { $("#pi").innerHTML = items.length ? items.map((i, n) => '<div class="linea"><span>' + i.cant + "× " + esc(i.nombre) + '</span><button class="btn sec chico q" data-n="' + n + '"><span>Quitar</span></button></div>').join("") : '<p class="suave">Aún sin productos.</p>'; };
+    pintaI(); $("#form").scrollIntoView({ behavior: "smooth" });
+    $("#pi").onclick = (e) => { const q = e.target.closest(".q"); if (q) { items.splice(+q.dataset.n, 1); pintaI(); } };
+    $("#pi_a").onclick = () => { const id = $("#pi_p").value; items.push({ pid: id, cant: Math.max(1, Number($("#pi_c").value) || 1), nombre: (st.prods.find(p => p.id === id) || {}).nombre }); pintaI(); };
+    $("#p_no").onclick = () => $("#form").innerHTML = "";
+    $("#p_file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (!x.id) { e.target.value = ""; return toast("Guarda la promoción primero y luego sube la foto.", "err"); }
+      try { toast("Subiendo foto…"); const r = await subir(f, "promo", x.id); $("#p_img").value = r.url; toast("Foto subida", "ok"); } catch (er) { fail(er); } };
+    $("#p_ok").onclick = (ev) => busy(ev.currentTarget, async () => { try {
+      await API.call("promos.guardar", { id: x.id, nombre: $("#p_n").value, descripcion: $("#p_d").value, precio: $("#p_p").value, estado: $("#p_e").value, orden: $("#p_o").value, inicio: toYmd($("#p_i").value), fin: toYmd($("#p_f").value),
+        hora_inicio: toMin($("#p_hi").value), hora_fin: toMin($("#p_hf").value), dias: $$(".dia:checked").map(c => c.value).join(","), destacada: $("#p_dest").checked, imagen_url: $("#p_img").value, items: items.map(i => ({ pid: i.pid, cant: i.cant })) });
+      toast("Promoción guardada", "ok"); vPromos(); } catch (e) { fail(e); } });
+  }
+
+  // ---------- REPORTES ----------
+  const ymdLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  async function vReportes() {
+    const hoy = new Date(), lun = new Date(hoy); lun.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7)), mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    $("#vista").innerHTML = '<div class="panel"><div class="fila"><select id="r_p"><option value="hoy">Hoy</option><option value="sem">Esta semana</option><option value="mes">Este mes</option><option value="otro">Personalizado</option></select><input id="r_d" type="date" value="' + ymdLocal(hoy) + '"><input id="r_h" type="date" value="' + ymdLocal(hoy) + '"><button class="btn" id="r_ok"><span>Ver reporte</span></button></div></div><div id="rep"></div>';
+    $("#r_p").onchange = () => { const v = $("#r_p").value; if (v === "hoy") { $("#r_d").value = $("#r_h").value = ymdLocal(hoy); } if (v === "sem") { $("#r_d").value = ymdLocal(lun); $("#r_h").value = ymdLocal(hoy); } if (v === "mes") { $("#r_d").value = ymdLocal(mes); $("#r_h").value = ymdLocal(hoy); } };
+    const cargar = async () => { try { const r = await API.call("reportes.resumen", { desde: $("#r_d").value, hasta: $("#r_h").value }); pintaR(r); } catch (e) { fail(e); } };
+    $("#r_ok").onclick = (ev) => busy(ev.currentTarget, cargar); cargar();
+  }
+  function pintaR(r) {
+    const dif = r.anterior.total ? Math.round((r.total - r.anterior.total) / r.anterior.total * 100) + "% vs periodo anterior (" + money(r.anterior.total) + ")" : "Sin ventas en el periodo anterior";
+    const max = Math.max(1, ...r.porDia.map(d => d.total)), met = Object.keys(r.porMetodo);
+    $("#rep").innerHTML = '<div class="kpis"><div class="kpi"><small>Total vendido</small><b>' + money(r.total) + "</b><small>" + esc(dif) + '</small></div><div class="kpi"><small>Ventas</small><b>' + r.ventas + '</b></div><div class="kpi"><small>Promedio por venta</small><b>' + money(r.promedio) + '</b></div><div class="kpi"><small>Pedidos en línea entregados</small><b>' + r.pedidosLinea.n + "</b><small>" + money(r.pedidosLinea.total) + " (aparte)</small></div></div>" +
+      '<p class="suave">Estas son <b>ventas</b>, no ganancias netas: para calcular utilidad hay que registrar costos y gastos.</p>' +
+      '<div class="panel"><h3>Ventas por día</h3>' + (r.porDia.map(d => '<div class="barra"><span>' + d.dia + '</span><i style="width:' + Math.round(d.total / max * 100) + '%"></i><b>' + money(d.total) + "</b></div>").join("") || '<p class="suave">Sin ventas.</p>') + "</div>" +
+      '<div class="fila"><div class="panel"><h3>Métodos de pago</h3>' + (met.map(m => "<div class='linea'><span>" + esc(m) + "</span><b>" + money(r.porMetodo[m]) + "</b></div>").join("") || "—") + '</div><div class="panel"><h3>Por categoría</h3>' + (r.categorias.map(c => "<div class='linea'><span>" + esc(c.nombre) + "</span><b>" + money(c.monto) + "</b></div>").join("") || "—") + "</div></div>" +
+      '<div class="fila"><div class="panel"><h3>Más vendidos</h3>' + (r.top.map(p => "<div class='linea'><span>" + esc(p.nombre) + "</span><b>" + p.cant + " · " + money(p.monto) + "</b></div>").join("") || "—") + '</div><div class="panel"><h3>Menos vendidos</h3>' + (r.menos.map(p => "<div class='linea'><span>" + esc(p.nombre) + "</span><b>" + p.cant + "</b></div>").join("") || "—") + "</div></div>" +
+      '<button class="btn sec" id="csv"><span>Exportar CSV</span></button>';
+    $("#csv").onclick = () => { const f = [["Producto", "Cantidad", "Monto"]].concat(r.top.map(p => [p.nombre, p.cant, p.monto])).concat([[], ["Dia", "Total"]], r.porDia.map(d => [d.dia, d.total]), [[], ["Total", r.total], ["Ventas", r.ventas]]);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + f.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n")], { type: "text/csv" })); a.download = "reporte-" + r.desde + "_" + r.hasta + ".csv"; a.click(); };
+  }
+
+  // ---------- CÓDIGOS QR ----------
+  const cargarScript = (u) => new Promise((ok, no) => { if (window.QRCode) return ok(); const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  async function vQR() {
+    const c = await API.call("config.get"); await cargarScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+    const esq = (s) => String(s).replace(/([\\;,:"])/g, "\\$1");
+    const menuUrl = c.url_menu || location.href.replace(/admin\/.*$/, ""), wifi = c.wifi_ssid ? "WIFI:T:" + (c.wifi_seguridad || "WPA") + ";S:" + esq(c.wifi_ssid) + ";P:" + esq(c.wifi_password || "") + ";;" : "";
+    const L = [["Menú digital", "Lleva al menú. La dirección no cambia aunque cambies precios.", menuUrl, ""], ["Reseñas de Google", "Para que tus clientes te califiquen.", c.resenas_url || "", "Falta poner resenas_url en Configuración."], ["Wi-Fi", "Conecta al instante con tu red.", wifi, "Falta poner wifi_ssid y wifi_password en Configuración."]];
+    $("#vista").innerHTML = '<div class="rejilla">' + L.map((q, i) => '<div class="panel"><h3>' + q[0] + '</h3><p class="suave">' + q[1] + '</p><div class="qr" id="qr' + i + '">' + (q[2] ? "" : "<p>" + q[3] + "</p>") + '</div><p class="suave" style="word-break:break-all;font-size:.75rem">' + (i === 2 ? "" : esc(q[2])) + '</p>' + (q[2] ? '<button class="btn sec chico dl" data-i="' + i + '"><span>Descargar PNG</span></button>' : "") + "</div>").join("") + "</div>";
+    L.forEach((q, i) => { if (q[2]) new QRCode(document.getElementById("qr" + i), { text: q[2], width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); });
+    $(".rejilla").onclick = (e) => { const b = e.target.closest(".dl"); if (!b) return; const cv = document.querySelector("#qr" + b.dataset.i + " canvas"), a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "qr-" + L[b.dataset.i][0].toLowerCase().replace(/\W+/g, "-") + ".png"; a.click(); };
+  }
+
+  const VISTAS = { productos: vProductos, categorias: vCategorias, promos: vPromos, reportes: vReportes, qr: vQR, usuarios: vUsuarios, config: vConfig, actividad: vActividad };
   async function ir(t) {
     $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
     $("#vista").innerHTML = "<p>Cargando…</p>";

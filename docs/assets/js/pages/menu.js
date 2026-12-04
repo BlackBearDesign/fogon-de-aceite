@@ -64,7 +64,12 @@
       (c.direccion ? '<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.direccion) + '">' + UI.i("pin") + ' ' + esc(c.direccion) + "</a>" : "") +
       (w0 ? '<a class="chip wa" href="https://wa.me/' + esc(w0) + '">' + UI.i("wa") + ' WhatsApp ' + esc(w0.replace(/^52/, "")) + "</a>" : "");
 
-    $("#menu").innerHTML = d.categorias.map((k, i) => {
+    const pro = d.promociones || [];
+    const promoHtml = pro.length ? '<section class="bloque negro" id="promos" data-t="Promociones"><div class="wrap"><header class="bloque-cab"><div><h2>Promociones</h2><p>Combos y paquetes por tiempo limitado.</p></div></header><div class="rejilla">' +
+      pro.map(x => '<article class="prod"><div class="fotow">' + (x.imagen_url ? '<img class="foto" loading="lazy" src="' + esc(x.imagen_url) + '" alt="' + esc(x.nombre) + '" onerror="TFTimg(this)">' : '<div class="foto vacia"><img src="assets/img/logo.png" alt=""></div>') +
+        '<div class="precio">' + money(x.precio) + '</div><button class="add" data-id="' + esc(x.id) + '" aria-label="Agregar ' + esc(x.nombre) + '">+</button></div><div class="cuerpo"><h3>' + esc(x.nombre) + "</h3>" +
+        (x.descripcion ? "<p>" + esc(x.descripcion) + "</p>" : "") + '<div class="chips">' + x.items.map(i => "<span>" + i.cant + "× " + esc(i.nombre) + "</span>").join("") + "</div></div></article>").join("") + "</div></div></section>" : "";
+    $("#menu").innerHTML = promoHtml + d.categorias.map((k, i) => {
       const prods = d.productos.filter(p => p.categoria_id === k.id);
       if (!prods.length) return "";
       const slug = k.id.replace(/^cat_/, "");
@@ -83,7 +88,7 @@
         }).join("") + "</div></div></section>";
     }).join("");
 
-    window.TFT_DATA = { productos: d.productos, config: c };
+    window.TFT_DATA = { productos: d.productos, config: c, promos: d.promociones || [] };
     const wa = c.whatsapp_pedidos ? String(c.whatsapp_pedidos) : "";
     $("#pie").innerHTML = (wa ? '<p class="pedido">¡Haz tu pedido!</p><p><a href="https://wa.me/' + esc(wa) + '">' + esc(wa.replace(/^52/, "")) + "</a></p>" : "") +
       (c.horario ? "<p>Horario: " + esc(c.horario) + (c.dias_servicio ? " · " + esc(c.dias_servicio) : "") + "</p>" : "") +

@@ -317,3 +317,20 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .tile { flex: none; }
 .pin-rest span { display: block; background: var(--tft-acento1); color: #fff; font: 700 12px var(--f-cuerpo); padding: 4px 8px; border-radius: 12px; text-align: center; white-space: nowrap; border: 2px solid #fff; }
 @media (max-width: 640px) { .fotow .precio { width: 62px; height: 62px; font-size: 1.4rem; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===== POS, reportes, QR ===== */
+.pos-wrap { max-width: 1400px; margin: 0 auto; padding: 12px; }
+.pos { display: grid; grid-template-columns: 1fr 390px; gap: 14px; align-items: start; }
+.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; background: var(--tft-gris); border: 1px solid #2f2f2f; border-radius: 12px; color: #fff; cursor: pointer; text-align: center; min-height: 160px; }
+.pcard:active { transform: scale(.97); } .pcard img, .pcard .ph { width: 100%; height: 90px; object-fit: contain; mix-blend-mode: lighten; display: grid; place-items: center; }
+.pcard b { font-size: .9rem; line-height: 1.15; } .pcard span { color: var(--tft-acento2); font-family: var(--f-display); font-size: 1.2rem; margin-top: auto; }
+.pcard.falt { opacity: .4; filter: grayscale(1); cursor: not-allowed; }
+.ticket { position: sticky; top: 8px; background: var(--tft-gris); border: 1px solid #333; border-top: 5px solid var(--tft-acento1); border-radius: 12px; padding: 14px; }
+.ticket .cant { display: inline-flex; gap: 6px; align-items: center; margin-right: 8px; } #lineas { max-height: 34vh; overflow-y: auto; }
+@media (max-width: 900px) { .pos { grid-template-columns: 1fr; } .ticket { position: static; } }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.kpi { background: var(--tft-gris); border: 1px solid #333; border-left: 5px solid var(--tft-acento2); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.kpi b { font-family: var(--f-display); font-size: 2rem; color: var(--tft-acento2); font-weight: 400; } .kpi small { color: var(--tft-texto-suave); }
+.barra { display: grid; grid-template-columns: 90px 1fr 90px; gap: 8px; align-items: center; margin: 5px 0; } .barra i { display: block; height: 14px; border-radius: 3px; background: var(--tft-acento1); } .barra b { text-align: right; }
+.qr { display: grid; place-items: center; min-height: 230px; background: #fff; border-radius: 8px; padding: 10px; color: #000; text-align: center; margin-bottom: 8px; }

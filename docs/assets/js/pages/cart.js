@@ -22,7 +22,10 @@
   function cerrar() { const o = document.getElementById("hoja"); if (o) o.remove(); document.body.style.overflow = ""; }
 
   // ---- Elegir producto ----
-  document.addEventListener("click", e => { const b = e.target.closest(".add"); if (b) abrirProducto(prod(b.dataset.id)); });
+  document.addEventListener("click", e => { const b = e.target.closest(".add"); if (!b) return;
+    if (b.dataset.id.indexOf("promo_") === 0) { const x = (D().promos || []).find(y => y.id === b.dataset.id);
+      if (x) { cart.push({ pid: x.id, nombre: x.nombre, cant: 1, precio: x.precio, opciones: [], comps: [], sin: [], nota: "" }); save(); toast("Agregado al pedido", "ok"); } return; }
+    abrirProducto(prod(b.dataset.id)); });
   function abrirProducto(p) {
     if (!p || p.disponibilidad === "agotado") return;
     const gr = (p.variantes || []).map((g, gi) => '<fieldset><legend>' + esc(g.nombre) + (g.obligatorio ? " *" : "") + "</legend>" +
@@ -123,7 +126,7 @@
       if (!nom) return toast("Escribe tu nombre", "err");
       if (tel.length < 10) return toast("Escribe tu celular a 10 dígitos", "err");
       if (dom && (!v("#d_calle") || !v("#d_num") || !v("#d_col"))) return toast("Llena calle, número y colonia", "err");
-      const agot = cart.filter(i => { const p = prod(i.pid); return !p || p.disponibilidad === "agotado"; });
+      const agot = cart.filter(i => i.pid.indexOf("promo_") !== 0 && (!prod(i.pid) || prod(i.pid).disponibilidad === "agotado"));
       if (agot.length) return toast("Ya se agotó: " + agot.map(i => i.nombre).join(", ") + ". Quítalo del pedido.", "err");
       const wa = String(D().config.whatsapp_pedidos || "");
       const dir = dom ? v("#d_calle") + " #" + v("#d_num") + (v("#d_int") ? " Int. " + v("#d_int") : "") + ", Col. " + v("#d_col") + (v("#d_ref") ? ". Ref: " + v("#d_ref") : "") : "";
