@@ -10,16 +10,13 @@
 <body>
 <div id="cargando"><div class="logo-carga"><img class="base" src="assets/img/logo.png" alt=""><img class="lleno" src="assets/img/logo.png" alt=""></div><p>Cargando menú…</p></div>
 <div class="topbar2"><a class="marca" href="#"><img src="assets/img/logo.png" alt=""><b>Fogón de <span>Aceite</span></b></a>
-  <button id="btn-carrito" class="btn am chico" aria-label="Ver mi pedido"><span>🛒 Mi pedido <b id="n-carrito">0</b></span></button></div>
-<header class="hero"><div class="hero-fondo"></div>
-  <div class="wrap hero-in">
-    <img class="logo" src="assets/img/logo.png" alt="Logotipo Fogón de Aceite">
-    <div class="hero-txt"><h1 id="nombre">Fogón de <span>Aceite</span></h1><p class="eslogan" id="eslogan"></p>
-      <div class="info" id="info"></div></div>
-    <img class="hero-img" src="assets/img/hero.png" alt="" onerror="this.remove()">
-  </div>
-</header>
-<div class="cuadros"></div>
+  <button id="btn-carrito" class="btn am chico" aria-label="Ver mi pedido"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Mi pedido <b id="n-carrito">0</b></span></button></div>
+<h1 id="nombre" class="sr">Fogón de Aceite</h1><p id="eslogan" class="sr"></p>
+<section class="modo"><div class="wrap modo-in"><div><h2>Tú decides cómo saborear</h2><p>¿Entrega a domicilio o pasas por tu pedido?</p></div>
+  <div class="modo-btns"><button class="seg" data-m="Entrega a domicilio"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg> Domicilio</button><button class="seg" data-m="Recoger en el local"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Recoger</button><a class="btn" href="#explora"><span>Inicia tu pedido</span></a></div></div></section>
+<section class="carrusel" id="carrusel" aria-label="Promociones"></section>
+<div class="wrap"><div class="info" id="info"></div></div>
+<section class="wrap explora" id="explora"><h2 class="titulo-sec">Explora nuestro menú</h2><div class="tiles" id="tiles"></div></section>
 <main id="menu"></main>
 <footer class="pie"><div id="pie"></div></footer>
 <div class="cuadros"></div>

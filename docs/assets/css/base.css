@@ -205,3 +205,53 @@ body:has(#barra-pedido:not(.oculto)) .pie { padding-bottom: 90px; }
 .prod { transition: transform .18s; } .prod:hover { transform: translateY(-4px); }
 #mapa { height: 250px; border-radius: 8px; margin: 6px 0 10px; border: 2px solid #333; z-index: 0; }
 .leaflet-container { background: #1a1a1a; }
+
+/* ===== Diseño limpio tipo app de comida (v3) ===== */
+html { scroll-behavior: smooth; }
+.sr { position: absolute; left: -9999px; }
+.ico { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.chip .ico { color: var(--tft-acento2); margin-right: 4px; }
+.topbar2 { background: #000; border-bottom: 1px solid #222; }
+.modo { background: #0d0d0d; border-bottom: 1px solid #222; }
+.modo-in { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-block: 16px; }
+.modo h2 { font-size: clamp(1.2rem, 3.6vw, 1.7rem); font-style: italic; text-transform: uppercase; }
+.modo p { margin: 4px 0 0; color: var(--tft-texto-suave); }
+.modo-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 40px; border: 1px solid #444; background: transparent; color: #fff; font-weight: 700; cursor: pointer; transition: .15s; }
+.seg:hover { border-color: #fff; } .seg.on { background: #fff; color: #000; border-color: #fff; }
+/* Banner animado */
+.carrusel { position: relative; height: clamp(250px, 44vw, 430px); overflow: hidden; background: #000; }
+.slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 clamp(18px, 8vw, 110px);
+  background: radial-gradient(circle at 78% 50%, var(--c), #000 78%); opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s; }
+.slide.on { opacity: 1; visibility: visible; }
+.slide-txt { max-width: 52%; }
+.slide-txt h2 { font-size: clamp(2.2rem, 8vw, 5.2rem); font-style: italic; text-transform: uppercase; line-height: .95; opacity: 0; transform: translateX(-34px); transition: .7s .15s; }
+.slide-txt p { margin: 12px 0 18px; font-size: clamp(.95rem, 2.4vw, 1.25rem); font-weight: 600; opacity: 0; transform: translateX(-34px); transition: .7s .3s; }
+.slide-txt .btn { opacity: 0; transition: .7s .45s; display: inline-block; text-decoration: none; }
+.slide.on .slide-txt h2, .slide.on .slide-txt p { opacity: 1; transform: none; } .slide.on .slide-txt .btn { opacity: 1; }
+.slide-img { height: 90%; max-width: 46%; object-fit: contain; filter: drop-shadow(0 20px 22px #000b); animation: flota 5s ease-in-out infinite; }
+@keyframes flota { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+.puntos { position: absolute; left: clamp(18px, 8vw, 110px); bottom: 16px; display: flex; gap: 8px; }
+.puntos button { width: 34px; height: 4px; border: 0; padding: 0; background: #fff5; cursor: pointer; } .puntos .on { background: #fff; }
+.info { margin-block: 18px 6px; }
+/* Mosaicos de categorías */
+.explora { padding-top: 20px; }
+.titulo-sec { font-size: clamp(1.5rem, 4.5vw, 2.2rem); font-style: italic; text-transform: uppercase; margin-bottom: 14px; }
+.tiles { display: flex; gap: 16px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.tile { flex: 0 0 clamp(136px, 21vw, 190px); text-decoration: none; color: #fff; scroll-snap-align: start; }
+.tile-img { aspect-ratio: 1; display: grid; place-items: center; background: #111; border-radius: 16px; overflow: hidden; transition: .2s; }
+.tile:hover .tile-img { background: #1b1b1b; transform: translateY(-3px); }
+.tile img { width: 88%; height: 88%; object-fit: contain; } .tile img.logo { width: 38%; height: auto; opacity: .25; }
+.tile b { display: block; margin-top: 10px; font-family: var(--f-display); font-style: italic; text-transform: uppercase; font-size: 1.05rem; font-weight: 400; }
+.tile small { color: var(--tft-texto-suave); }
+/* Secciones y tarjetas limpias */
+.bloque, .bloque.rojo, .bloque.amarillo, .bloque.negro { background: transparent; color: #fff; clip-path: none; margin: 0; padding: 34px 0 6px; scroll-margin-top: 62px; }
+.bloque-cab h2 { font-size: clamp(1.7rem, 5vw, 2.5rem); color: #fff; text-shadow: none; transform: none; }
+.bloque-cab h2::after { content: ""; display: block; width: 56px; height: 4px; background: var(--tft-acento1); margin-top: 8px; }
+.prod { background: #111; border: 1px solid #242424; border-radius: 16px; box-shadow: none; }
+.fotow { background: #0b0b0b; }
+.fotow .precio { top: auto; right: auto; left: 10px; bottom: 10px; width: auto; height: auto; flex-direction: row; gap: 5px; padding: 3px 13px; border-radius: 999px; transform: none; font-size: 1.2rem; box-shadow: none; border: 0; background: var(--tft-acento2); color: #000; }
+.fotow .add { border: 0; box-shadow: 0 4px 12px #0008; }
+.rev { opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .5s; } .rev.ver { opacity: 1; transform: none; }
+.rev.ver:hover { transform: translateY(-4px); }
+@media (max-width: 640px) { .slide-txt { max-width: 58%; } .slide-img { max-width: 40%; } .modo-btns .btn { flex: 1 1 100%; text-align: center; } }
