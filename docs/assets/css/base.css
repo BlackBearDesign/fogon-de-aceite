@@ -255,3 +255,17 @@ html { scroll-behavior: smooth; }
 .rev { opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .5s; } .rev.ver { opacity: 1; transform: none; }
 .rev.ver:hover { transform: translateY(-4px); }
 @media (max-width: 640px) { .slide-txt { max-width: 58%; } .slide-img { max-width: 40%; } .modo-btns .btn { flex: 1 1 100%; text-align: center; } }
+
+/* ===== Ajustes v3.1 ===== */
+/* Fotos con fondo negro: el negro se funde con el fondo oscuro */
+.slide-img, .tile img, .prod .fotow img.foto { mix-blend-mode: lighten; }
+.slide-img { filter: none; }
+.prod .fotow .foto { filter: none; }
+/* Botón + centrado dibujado con líneas */
+.fotow .add { font-size: 0; }
+.fotow .add::before, .fotow .add::after { content: ""; position: absolute; left: 50%; top: 50%; background: #fff; border-radius: 2px; transform: translate(-50%, -50%); }
+.fotow .add::before { width: 18px; height: 3px; } .fotow .add::after { width: 3px; height: 18px; }
+/* Mosaicos sin barra: deslizar en móvil, en rejilla en pantalla grande */
+.tiles { scrollbar-width: none; } .tiles::-webkit-scrollbar { display: none; }
+@media (min-width: 900px) { .tiles { flex-wrap: wrap; overflow: visible; } }
+.folio { font-family: var(--f-display); font-size: 3rem; color: var(--tft-acento2); margin: 4px 0; }

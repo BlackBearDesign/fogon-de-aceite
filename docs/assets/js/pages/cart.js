@@ -125,8 +125,14 @@
       const txt = "*Pedido " + (D().config.nombre_negocio || "") + "* (#" + folio + ")\nCliente: " + nom + "\nCel: " + tel + "\n" + tipo + (dir ? "\nDirección: " + dir : "") + (ubic ? "\nUbicación: " + ubic : "") + "\n\n" +
         cart.map(i => i.cant + "× " + i.nombre + (i.opciones.length ? " (" + i.opciones.join(", ") + ")" : "") + (i.comps.length ? " + " + i.comps.join(", ") : "") + (i.sin && i.sin.length ? "\n   SIN: " + i.sin.join(", ") : "") + (i.nota ? "\n   Nota: " + i.nota : "") + "\n   " + i.cant + " × " + money(i.precio) + " = " + money(i.precio * i.cant)).join("\n") +
         "\n\nSubtotal: " + money(total()) + "\n*Total estimado: " + money(total()) + "*" + (v("#c_nota") ? "\nIndicaciones: " + v("#c_nota") : "");
-      window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(txt), "_blank");
-      toast("Confirma el envío en WhatsApp", "ok");
+      const enlace = "https://wa.me/" + wa + "?text=" + encodeURIComponent(txt);
+      window.open(enlace, "_blank");
+      cart = []; save();
+      o.querySelector(".hoja-in").innerHTML = '<h3>Pedido listo para enviar</h3><p class="folio">#' + folio + "</p>" +
+        "<p>Presiona <b>Enviar</b> en WhatsApp para que llegue a la cocina. Tu pedido queda <b>confirmado cuando el restaurante te responda</b> por ahí; no se cobra nada antes.</p>" +
+        '<a class="btn" href="' + enlace + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none"><span>Abrir WhatsApp de nuevo</span></a>' +
+        '<button class="btn sec" id="volver" style="width:100%;margin-top:10px"><span>Volver al menú</span></button>';
+      o.querySelector("#volver").onclick = cerrar;
     };
   }
 })();
