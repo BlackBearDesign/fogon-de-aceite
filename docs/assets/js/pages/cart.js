@@ -111,28 +111,45 @@
       navigator.geolocation.getCurrentPosition(pos => iniciaMapa(() => poner(pos.coords.latitude, pos.coords.longitude, true)), () => (t.textContent = "No se pudo. Toca el mapa para poner el pin."), { enableHighAccuracy: true, timeout: 10000 }); };
     o.querySelector("#vaciar").onclick = () => { cart = []; save(); cerrar(); };
 
-    o.querySelector("#enviar").onclick = () => {
+    o.querySelector("#enviar").onclick = (ev) => UI.busy(ev.currentTarget, async () => {
       const v = (id) => o.querySelector(id).value.trim();
-      const nom = v("#c_nom"), tel = v("#c_tel").replace(/\D/g, ""), tipo = o.querySelector('input[name="tipo"]:checked').value, dom = tipo === "Entrega a domicilio";
+      const nom = v("#c_nom"), tel = v("#c_tel").replace(/\D/g, "").slice(-10), tipo = o.querySelector('input[name="tipo"]:checked').value, dom = tipo === "Entrega a domicilio";
       if (!nom) return toast("Escribe tu nombre", "err");
       if (tel.length < 10) return toast("Escribe tu celular a 10 dígitos", "err");
       if (dom && (!v("#d_calle") || !v("#d_num") || !v("#d_col"))) return toast("Llena calle, número y colonia", "err");
       const agot = cart.filter(i => { const p = prod(i.pid); return !p || p.disponibilidad === "agotado"; });
       if (agot.length) return toast("Ya se agotó: " + agot.map(i => i.nombre).join(", ") + ". Quítalo del pedido.", "err");
-      const wa = String(D().config.whatsapp_pedidos || ""); if (!wa) return toast("El negocio aún no tiene WhatsApp configurado.", "err");
+      const wa = String(D().config.whatsapp_pedidos || "");
       const dir = dom ? v("#d_calle") + " #" + v("#d_num") + (v("#d_int") ? " Int. " + v("#d_int") : "") + ", Col. " + v("#d_col") + (v("#d_ref") ? ". Ref: " + v("#d_ref") : "") : "";
-      const folio = Math.random().toString(36).slice(2, 6).toUpperCase();
+      const uid = o.dataset.uid || (o.dataset.uid = Math.random().toString(36).slice(2) + Date.now().toString(36));
+      let folio = "", tot = total(), guardado = false;
+      try { // 1) Se guarda en el sistema: la cocina lo ve al instante y el servidor recalcula los precios
+        const r = await API.call("pedido.crear", { uid, nombre: nom, telefono: tel, tipo, direccion: dir, ubicacion: ubic, notas: v("#c_nota"),
+          items: cart.map(i => ({ pid: i.pid, cant: i.cant, opciones: i.opciones, comps: i.comps, sin: i.sin || [], nota: i.nota })) }, { sinToken: true });
+        folio = r.folio; tot = r.total; guardado = true;
+      } catch (e) {
+        if (!/Sin conexión|Acción no válida/.test(e.message)) return toast(e.message, "err"); // errores de validación: se muestran
+        if (!wa) return toast("No se pudo enviar el pedido. Intenta de nuevo.", "err");
+        folio = Math.random().toString(36).slice(2, 6).toUpperCase(); // respaldo: solo por WhatsApp
+      }
       const txt = "*Pedido " + (D().config.nombre_negocio || "") + "* (#" + folio + ")\nCliente: " + nom + "\nCel: " + tel + "\n" + tipo + (dir ? "\nDirección: " + dir : "") + (ubic ? "\nUbicación: " + ubic : "") + "\n\n" +
         cart.map(i => i.cant + "× " + i.nombre + (i.opciones.length ? " (" + i.opciones.join(", ") + ")" : "") + (i.comps.length ? " + " + i.comps.join(", ") : "") + (i.sin && i.sin.length ? "\n   SIN: " + i.sin.join(", ") : "") + (i.nota ? "\n   Nota: " + i.nota : "") + "\n   " + i.cant + " × " + money(i.precio) + " = " + money(i.precio * i.cant)).join("\n") +
-        "\n\nSubtotal: " + money(total()) + "\n*Total estimado: " + money(total()) + "*" + (v("#c_nota") ? "\nIndicaciones: " + v("#c_nota") : "");
-      const enlace = "https://wa.me/" + wa + "?text=" + encodeURIComponent(txt);
-      window.open(enlace, "_blank");
+        "\n\n*Total estimado: " + money(tot) + "*" + (v("#c_nota") ? "\nIndicaciones: " + v("#c_nota") : "");
+      const enlace = wa ? "https://wa.me/" + wa + "?text=" + encodeURIComponent(txt) : "";
       cart = []; save();
-      o.querySelector(".hoja-in").innerHTML = '<h3>Pedido listo para enviar</h3><p class="folio">#' + folio + "</p>" +
-        "<p>Presiona <b>Enviar</b> en WhatsApp para que llegue a la cocina. Tu pedido queda <b>confirmado cuando el restaurante te responda</b> por ahí; no se cobra nada antes.</p>" +
-        '<a class="btn" href="' + enlace + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none"><span>Abrir WhatsApp de nuevo</span></a>' +
-        '<button class="btn sec" id="volver" style="width:100%;margin-top:10px"><span>Volver al menú</span></button>';
+      const volver = '<button class="btn sec" id="volver" style="width:100%;margin-top:10px"><span>Volver al menú</span></button>';
+      const bl = 'style="display:block;text-align:center;text-decoration:none;margin-top:10px"';
+      if (guardado) {
+        try { localStorage.setItem("tft_pedido", JSON.stringify({ folio, tel })); } catch (e) {}
+        o.querySelector(".hoja-in").innerHTML = '<h3>¡Pedido recibido!</h3><p class="folio">#' + folio + "</p><p>La cocina ya lo tiene. Aquí ves en qué va, desde que lo preparan hasta que llega.</p>" +
+          '<a class="btn am" href="seguimiento.html?f=' + folio + "&t=" + tel + '" ' + bl + "><span>Seguir mi pedido</span></a>" +
+          (enlace ? '<a class="btn sec" href="' + enlace + '" target="_blank" rel="noopener" ' + bl + "><span>Enviar copia por WhatsApp</span></a>" : "") + volver;
+      } else {
+        window.open(enlace, "_blank");
+        o.querySelector(".hoja-in").innerHTML = '<h3>Pedido listo para enviar</h3><p class="folio">#' + folio + "</p><p>Presiona <b>Enviar</b> en WhatsApp. Queda <b>confirmado cuando el restaurante te responda</b>; no se cobra nada antes.</p>" +
+          '<a class="btn" href="' + enlace + '" target="_blank" rel="noopener" ' + bl + "><span>Abrir WhatsApp de nuevo</span></a>" + volver;
+      }
       o.querySelector("#volver").onclick = cerrar;
-    };
+    });
   }
 })();

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es" data-root="./"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguir mi pedido — Fogón de Aceite</title><meta name="theme-color" content="#050505"><link rel="icon" href="assets/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css"></head><body>
+<div class="topbar2"><a class="marca" href="./"><img src="assets/img/logo.png" alt=""><b>Fogón de <span>Aceite</span></b></a><a class="btn sec chico" href="./"><span>Volver al menú</span></a></div>
+<main class="wrap seg-pagina"><p class="suave" style="margin-bottom:0">Pedido</p><h1 id="folio" class="folio">—</h1><p id="resumen" class="suave"></p>
+<div class="ruta" id="ruta" aria-live="polite"></div><p id="msg" class="seg-msg"></p>
+<div class="panel" id="items"></div>
+<form id="buscar" class="panel oculto"><h3>Busca tu pedido</h3><label for="f">Folio</label><input id="f" maxlength="8"><label for="t">Tu celular (10 dígitos)</label><input id="t" type="tel" inputmode="tel"><button class="btn" style="margin-top:14px"><span>Ver mi pedido</span></button></form></main>
+<script src="assets/js/config.js"></script><script src="assets/js/ui.js"></script><script src="assets/js/api.js"></script>
+<script>
+(function(){
+  const {$, esc, money} = UI; const q = new URLSearchParams(location.search); let f = q.get("f"), t = q.get("t"), timer;
+  if (!f || !t) { try { const s = JSON.parse(localStorage.getItem("tft_pedido")); f = f || s.folio; t = t || s.tel; } catch (e) {} }
+  const MOTO = '<svg class="moto-svg" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="30" r="6"/><circle cx="52" cy="30" r="6"/><path d="M12 30h14l6-12h10l4 12"/><path d="M42 18l-3-8h-6"/><rect x="20" y="6" width="14" height="12" rx="2"/></svg>';
+  function pinta(d) {
+    const dom = d.tipo === "Entrega a domicilio";
+    const pasos = [["recibido","Recibido"],["en_proceso","En proceso"],["enviado", dom ? "En camino" : "Listo para recoger"],["entregado","Entregado"]];
+    const idx = Math.max(0, pasos.findIndex(p => p[0] === d.estado)), pct = idx / 3 * 100;
+    $("#folio").textContent = "#" + d.folio; $("#resumen").textContent = d.tipo + " · " + money(d.total);
+    $("#ruta").innerHTML = '<div class="pista"></div><div class="avance" style="width:' + pct + '%"></div>' +
+      pasos.map((p, i) => '<div class="nodo' + (i <= idx ? " ok" : "") + '" style="left:' + i / 3 * 100 + '%"><span>' + p[1] + "</span></div>").join("") +
+      '<div class="moto" style="left:' + pct + '%">' + MOTO + "</div>";
+    const M = { recibido: "Recibimos tu pedido. En un momento lo empiezan a preparar.", en_proceso: "Estamos preparando tu pedido.", enviado: dom ? "Tu pedido va en camino." : "Tu pedido está listo. ¡Pasa por él!", entregado: "¡Buen provecho!", cancelado: "Este pedido fue cancelado. Si tienes dudas, escríbenos por WhatsApp." };
+    $("#msg").textContent = M[d.estado] || ""; $("#msg").className = "seg-msg" + (d.estado === "cancelado" ? " mal" : "");
+    $("#items").innerHTML = d.items.map(i => "<div>" + i.cant + "× " + esc(i.nombre) + "</div>").join("");
+    if (d.estado === "entregado" || d.estado === "cancelado") clearInterval(timer);
+  }
+  async function cargar() { try { pinta(await API.call("pedido.estado", { folio: f, telefono: t }, { sinToken: true })); } catch (e) { clearInterval(timer); $("#msg").textContent = e.message; $("#msg").className = "seg-msg mal"; $("#buscar").classList.remove("oculto"); } }
+  $("#buscar").onsubmit = (e) => { e.preventDefault(); f = $("#f").value.trim(); t = $("#t").value.replace(/\D/g, ""); $("#buscar").classList.add("oculto"); cargar(); clearInterval(timer); timer = setInterval(cargar, 8000); };
+  if (f && t) { cargar(); timer = setInterval(cargar, 8000); } else $("#buscar").classList.remove("oculto");
+})();
+</script></body></html>
