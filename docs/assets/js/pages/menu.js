@@ -18,11 +18,18 @@
 
   function render(d) {
     const ing = window.TFT_ING || {}; d.productos.forEach(p => { if (!p.ingredientes) p.ingredientes = ing[p.id] || []; });
+    const pan = d.productos.find(p => p.id === "prod_pan-dulce");
+    if (pan && !d.categorias.some(k => k.id === "cat_pan")) { d.categorias.push({ id: "cat_pan", nombre: "Pan de dulce", descripcion: "", visible: true, orden: 99 }); pan.categoria_id = "cat_pan"; }
+    d.categorias.forEach(k => { if (k.id === "cat_bebidas") k.nombre = "Bebidas"; });
     const firma = JSON.stringify(d); if (firma === ultimo) return; ultimo = firma;
     const c = Object.assign({}, d.config || {}, window.TFT_CONFIG.NEGOCIO || {});
     if (c.nombre_negocio) { document.title = c.nombre_negocio + " — Menú"; const w = c.nombre_negocio.split(" "); const u = w.pop(); $("#nombre").innerHTML = esc(w.join(" ")) + " <span>" + esc(u) + "</span>"; }
     $("#eslogan").textContent = c.eslogan || "";
-    $("#aviso").textContent = c.entrega || "";
+    const w0 = c.whatsapp_pedidos ? String(c.whatsapp_pedidos) : "";
+    $("#info").innerHTML = (c.horario ? '<span class="chip">🕖 ' + esc(c.horario) + (c.dias_servicio ? " · " + esc(c.dias_servicio) : "") + "</span>" : "") +
+      (c.entrega ? '<span class="chip">🛵 ' + esc(c.entrega) + "</span>" : "") +
+      (c.direccion ? '<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.direccion) + '">📍 ' + esc(c.direccion) + "</a>" : "") +
+      (w0 ? '<a class="chip wa" href="https://wa.me/' + esc(w0) + '">💬 WhatsApp ' + esc(w0.replace(/^52/, "")) + "</a>" : "");
 
     $("#menu").innerHTML = d.categorias.map((k, i) => {
       const prods = d.productos.filter(p => p.categoria_id === k.id);
@@ -35,11 +42,11 @@
           const desde = (p.variantes && p.variantes.length) ? "<small>desde</small>" : "";
           const chips = (p.variantes || []).slice(0, 2).map(v => { const cp = v.opciones.some(o => o.extra > 0); return v.opciones.slice(0, 5).map(o => "<span>" + esc(o.nombre) + (cp ? " " + money(p.precio + (o.extra || 0)) : "") + "</span>").join(""); }).join("");
           return '<article class="prod ' + (p.disponibilidad === "agotado" ? "agotado" : "") + '"><div class="fotow">' + foto(p) +
-            '<div class="precio">' + desde + money(p.precio) + "</div></div>" +
+            '<div class="precio">' + desde + money(p.precio) + "</div>" + (p.disponibilidad === "agotado" ? "" : '<button class="add" data-id="' + esc(p.id) + '" aria-label="Agregar ' + esc(p.nombre) + '">+</button>') + "</div>" +
             '<div class="cuerpo"><h3>' + esc(p.nombre) + "</h3>" + (p.descripcion ? "<p>" + esc(p.descripcion) + "</p>" : "") +
             (chips ? '<div class="chips">' + chips + "</div>" : "") +
             '<div class="pie-card"><span class="tag ' + esc(p.disponibilidad) + '">' + (ETQ[p.disponibilidad] || "") + "</span>" +
-            (p.disponibilidad === "agotado" ? "" : '<button class="btn chico add" data-id="' + esc(p.id) + '"><span>Agregar</span></button>') + "</div></div></article>";
+            "</div></div></article>";
         }).join("") + "</div></div></section>";
     }).join("");
 

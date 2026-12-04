@@ -11,7 +11,7 @@
 
   const barraEl = document.createElement("button"); barraEl.id = "barra-pedido"; barraEl.className = "oculto";
   document.body.appendChild(barraEl); barraEl.onclick = abrirCarrito;
-  function barra() { barraEl.classList.toggle("oculto", !cuenta()); barraEl.innerHTML = "<span>Ver mi pedido (" + cuenta() + ")</span><strong>" + money(total()) + "</strong>"; }
+  function barra() { barraEl.classList.toggle("oculto", !cuenta()); barraEl.innerHTML = "<span>Ver mi pedido (" + cuenta() + ")</span><strong>" + money(total()) + "</strong>"; const nc = document.getElementById("n-carrito"); if (nc) nc.textContent = cuenta(); }
   barra();
 
   function hoja(html) {
@@ -53,39 +53,76 @@
   }
 
   // ---- Carrito ----
+  const hb = document.getElementById("btn-carrito"); if (hb) hb.onclick = () => cuenta() ? abrirCarrito() : toast("Tu pedido está vacío");
+  const LF = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+  function cargarMapa(cb) {
+    if (window.L) return cb();
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = LF + "leaflet.min.css"; document.head.appendChild(c);
+    const s = document.createElement("script"); s.src = LF + "leaflet.min.js"; s.onload = cb;
+    s.onerror = () => toast("No se pudo cargar el mapa. Llena tu dirección.", "err"); document.head.appendChild(s);
+  }
   function abrirCarrito() {
     if (!cuenta()) return;
     const ent = D().config.entrega_activa !== "false" && D().config.entrega_activa !== false;
     const o = hoja("<h3>Mi pedido</h3><div id='lista'></div>" +
-      '<label for="c_nom">Tu nombre</label><input id="c_nom" autocomplete="name"><label for="c_tel">Tu celular</label><input id="c_tel" type="tel" inputmode="tel" autocomplete="tel">' +
+      '<label for="c_nom">Tu nombre</label><input id="c_nom" autocomplete="name">' +
+      '<label for="c_tel">Tu celular</label><input id="c_tel" type="tel" inputmode="tel" autocomplete="tel">' +
       '<fieldset><legend>¿Cómo lo quieres?</legend><label class="op"><input type="radio" name="tipo" value="Recoger en el local" checked> Recoger en el local</label>' +
       (ent ? '<label class="op"><input type="radio" name="tipo" value="Entrega a domicilio"> Entrega a domicilio</label>' : "") + "</fieldset>" +
-      '<div id="dir" class="oculto"><label for="c_dir">Dirección y referencias</label><textarea id="c_dir"></textarea><button type="button" class="btn sec chico" id="ubi" style="margin-top:8px"><span>📍 Usar mi ubicación</span></button> <small id="ubi_t" class="suave"></small></div>' +
+      '<div id="dir" class="oculto"><div class="fila"><div style="flex:3 1 200px"><label for="d_calle">Calle</label><input id="d_calle" autocomplete="address-line1"></div>' +
+      '<div><label for="d_num">Número ext.</label><input id="d_num" inputmode="numeric"></div><div><label for="d_int">Núm. int. (opcional)</label><input id="d_int"></div></div>' +
+      '<label for="d_col">Colonia o localidad</label><input id="d_col">' +
+      '<label for="d_ref">Referencias (color de casa, entre qué calles…)</label><input id="d_ref">' +
+      '<label>Marca tu casa en el mapa (toca o arrastra el pin)</label><div id="mapa"></div>' +
+      '<div class="fila" style="align-items:center"><button type="button" class="btn sec chico" id="ubi" style="flex:0 0 auto"><span>📍 Usar mi ubicación</span></button><small id="ubi_t" class="suave"></small></div></div>' +
       '<label for="c_nota">Indicaciones generales</label><textarea id="c_nota" maxlength="300"></textarea>' +
       '<p class="suave">Total estimado. Se confirma por WhatsApp.</p><div class="fila"><button class="btn sec" id="vaciar"><span>Vaciar</span></button><button class="btn" id="enviar" style="flex:2"><span>Enviar por WhatsApp</span></button></div>');
     const pinta = () => { if (!cart.length) return cerrar();
-      o.querySelector("#lista").innerHTML = cart.map((i, n) => '<div class="linea"><div><b>' + i.cant + "× " + esc(i.nombre) + "</b><br><small>" + esc(i.opciones.concat(i.comps).join(" · ")) + "</small>" + (i.sin && i.sin.length ? "<br><small>🚫 Sin: " + esc(i.sin.join(", ")) + "</small>" : "") +
+      o.querySelector("#lista").innerHTML = cart.map((i, n) => '<div class="linea"><div><b>' + i.cant + "× " + esc(i.nombre) + "</b><br><small>" + esc(i.opciones.concat(i.comps).join(" · ")) + "</small>" +
+        (i.sin && i.sin.length ? "<br><small>🚫 Sin: " + esc(i.sin.join(", ")) + "</small>" : "") +
         (i.nota ? "<br><small>📝 " + esc(i.nota) + "</small>" : "") + '</div><div class="der"><b>' + money(i.precio * i.cant) + '</b><br><button class="btn sec chico q" data-n="' + n + '"><span>Quitar</span></button></div></div>').join("") +
-        '<div class="linea tot"><b>Total estimado</b><b>' + money(total()) + "</b></div>"; };
+        '<div class="linea tot"><b>Subtotal</b><b>' + money(total()) + "</b></div>"; };
     pinta();
     o.addEventListener("click", e => { const q = e.target.closest(".q"); if (q) { cart.splice(+q.dataset.n, 1); save(); pinta(); } });
-    o.addEventListener("change", () => o.querySelector("#dir").classList.toggle("oculto", o.querySelector('input[name="tipo"]:checked').value !== "Entrega a domicilio"));
+
+    // ---- Mapa con pin ----
+    let ubic = "", mapa = null, pin = null;
+    const poner = (lat, lng, centrar) => {
+      ubic = "https://maps.google.com/?q=" + lat.toFixed(6) + "," + lng.toFixed(6); o.querySelector("#ubi_t").textContent = "✅ Pin colocado";
+      if (pin) pin.setLatLng([lat, lng]);
+      else { pin = L.marker([lat, lng], { draggable: true }).addTo(mapa); pin.on("dragend", () => { const q = pin.getLatLng(); poner(q.lat, q.lng); }); }
+      if (centrar) mapa.setView([lat, lng], 17);
+    };
+    const iniciaMapa = (cb) => cargarMapa(() => {
+      if (!mapa) {
+        L.Icon.Default.mergeOptions({ iconUrl: LF + "images/marker-icon.png", iconRetinaUrl: LF + "images/marker-icon-2x.png", shadowUrl: LF + "images/marker-shadow.png" });
+        mapa = L.map(o.querySelector("#mapa")).setView([19.0414, -98.2063], 13);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+        mapa.on("click", e => poner(e.latlng.lat, e.latlng.lng));
+      }
+      setTimeout(() => { mapa.invalidateSize(); if (cb) cb(); }, 120);
+    });
+    o.addEventListener("change", () => { const dom = o.querySelector('input[name="tipo"]:checked').value === "Entrega a domicilio";
+      o.querySelector("#dir").classList.toggle("oculto", !dom); if (dom) iniciaMapa(); });
+    o.querySelector("#ubi").onclick = () => { const t = o.querySelector("#ubi_t");
+      if (!navigator.geolocation) return (t.textContent = "Tu navegador no permite ubicación."); t.textContent = "Buscando…";
+      navigator.geolocation.getCurrentPosition(pos => iniciaMapa(() => poner(pos.coords.latitude, pos.coords.longitude, true)), () => (t.textContent = "No se pudo. Toca el mapa para poner el pin."), { enableHighAccuracy: true, timeout: 10000 }); };
     o.querySelector("#vaciar").onclick = () => { cart = []; save(); cerrar(); };
-    let ubic = "";
-    o.querySelector("#ubi").onclick = () => { const t = o.querySelector("#ubi_t"); if (!navigator.geolocation) return (t.textContent = "Tu navegador no permite ubicación.");
-      t.textContent = "Buscando…"; navigator.geolocation.getCurrentPosition(pos => { ubic = "https://maps.google.com/?q=" + pos.coords.latitude.toFixed(6) + "," + pos.coords.longitude.toFixed(6); t.textContent = "✅ Ubicación agregada"; }, () => (t.textContent = "No se pudo obtener. Escribe tu dirección."), { enableHighAccuracy: true, timeout: 10000 }); };
+
     o.querySelector("#enviar").onclick = () => {
-      const nom = o.querySelector("#c_nom").value.trim(), tipo = o.querySelector('input[name="tipo"]:checked').value, dir = o.querySelector("#c_dir").value.trim();
+      const v = (id) => o.querySelector(id).value.trim();
+      const nom = v("#c_nom"), tel = v("#c_tel").replace(/\D/g, ""), tipo = o.querySelector('input[name="tipo"]:checked').value, dom = tipo === "Entrega a domicilio";
       if (!nom) return toast("Escribe tu nombre", "err");
-      const tel = o.querySelector("#c_tel").value.replace(/\D/g, ""); if (tel.length < 10) return toast("Escribe tu celular a 10 dígitos", "err");
-      if (tipo === "Entrega a domicilio" && !dir && !ubic) return toast("Escribe tu dirección", "err");
+      if (tel.length < 10) return toast("Escribe tu celular a 10 dígitos", "err");
+      if (dom && (!v("#d_calle") || !v("#d_num") || !v("#d_col"))) return toast("Llena calle, número y colonia", "err");
       const agot = cart.filter(i => { const p = prod(i.pid); return !p || p.disponibilidad === "agotado"; });
       if (agot.length) return toast("Ya se agotó: " + agot.map(i => i.nombre).join(", ") + ". Quítalo del pedido.", "err");
       const wa = String(D().config.whatsapp_pedidos || ""); if (!wa) return toast("El negocio aún no tiene WhatsApp configurado.", "err");
+      const dir = dom ? v("#d_calle") + " #" + v("#d_num") + (v("#d_int") ? " Int. " + v("#d_int") : "") + ", Col. " + v("#d_col") + (v("#d_ref") ? ". Ref: " + v("#d_ref") : "") : "";
       const folio = Math.random().toString(36).slice(2, 6).toUpperCase();
       const txt = "*Pedido " + (D().config.nombre_negocio || "") + "* (#" + folio + ")\nCliente: " + nom + "\nCel: " + tel + "\n" + tipo + (dir ? "\nDirección: " + dir : "") + (ubic ? "\nUbicación: " + ubic : "") + "\n\n" +
-        cart.map(i => i.cant + "× " + i.nombre + (i.opciones.length ? " (" + i.opciones.join(", ") + ")" : "") + (i.comps.length ? " + " + i.comps.join(", ") : "") + (i.sin && i.sin.length ? "\n   SIN: " + i.sin.join(", ") : "") + (i.nota ? "\n   Nota: " + i.nota : "") + " — " + money(i.precio * i.cant)).join("\n") +
-        "\n\n*Total estimado: " + money(total()) + "*" + (o.querySelector("#c_nota").value.trim() ? "\nIndicaciones: " + o.querySelector("#c_nota").value.trim() : "");
+        cart.map(i => i.cant + "× " + i.nombre + (i.opciones.length ? " (" + i.opciones.join(", ") + ")" : "") + (i.comps.length ? " + " + i.comps.join(", ") : "") + (i.sin && i.sin.length ? "\n   SIN: " + i.sin.join(", ") : "") + (i.nota ? "\n   Nota: " + i.nota : "") + "\n   " + i.cant + " × " + money(i.precio) + " = " + money(i.precio * i.cant)).join("\n") +
+        "\n\nSubtotal: " + money(total()) + "\n*Total estimado: " + money(total()) + "*" + (v("#c_nota") ? "\nIndicaciones: " + v("#c_nota") : "");
       window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(txt), "_blank");
       toast("Confirma el envío en WhatsApp", "ok");
     };

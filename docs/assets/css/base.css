@@ -176,3 +176,32 @@ body:has(#barra-pedido:not(.oculto)) .pie { padding-bottom: 90px; }
 .prod.agotado .fotow::after { content: "AGOTADO"; position: absolute; left: -6px; right: -6px; top: 50%; transform: translateY(-50%) rotate(-8deg); text-align: center; padding: 4px 0; background: #000c; color: #fff; font-family: var(--f-display); font-size: 1.5rem; letter-spacing: .08em; border-block: 2px solid #fff; filter: none; }
 .prod.agotado .cuerpo { filter: grayscale(1); opacity: .75; }
 .prod.agotado .tag { background: #3b0a0a; color: #ff8a8a; }
+
+/* ===== Cabecera pro ===== */
+.topbar2 { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: #000e; backdrop-filter: blur(8px); border-bottom: 2px solid var(--tft-acento1); }
+.marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-family: var(--f-display); font-size: 1.25rem; text-transform: uppercase; font-style: italic; }
+.marca img { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--tft-acento2); }
+.marca span { color: var(--tft-acento2); }
+#n-carrito { background: #000; color: var(--tft-acento2); border-radius: 20px; padding: 0 8px; margin-left: 4px; }
+.hero { position: relative; overflow: hidden; padding: 30px 0 26px; isolation: isolate; }
+.hero-fondo { position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(112deg, transparent 0 56%, var(--tft-acento1) 56% 64%, transparent 64% 66%, var(--tft-acento2) 66% 70%, transparent 70% 72%, #fff 72% 73.5%, transparent 73.5%),
+    radial-gradient(circle at 12% 40%, #4a0d06 0, transparent 52%),
+    radial-gradient(circle at 85% 90%, #3b2d00 0, transparent 45%);
+  opacity: .95; }
+.hero-in { display: flex; align-items: center; gap: clamp(14px, 4vw, 34px); flex-wrap: wrap; }
+.hero .logo { width: clamp(110px, 24vw, 190px); height: auto; border-radius: 50%; border: 4px solid var(--tft-acento2); box-shadow: 0 0 0 4px #000, 0 0 40px #e3100d88; }
+.hero h1 { font-size: clamp(2.8rem, 11vw, 6.2rem); text-transform: uppercase; font-style: italic; transform: skewX(-6deg); text-shadow: 4px 4px 0 #000; }
+.hero h1 span { color: var(--tft-acento2); }
+.hero-txt { flex: 1 1 320px; }
+.hero .hero-img { margin-left: auto; max-height: 220px; filter: drop-shadow(0 12px 14px #000c); }
+.info { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { display: inline-block; padding: 7px 13px; background: #000a; border: 1px solid #444; border-left: 4px solid var(--tft-acento2); border-radius: 4px; color: #fff; font-size: .88rem; font-weight: 600; text-decoration: none; }
+.chip.wa { background: var(--tft-acento3); border-color: #000; }
+/* Botón + sobre la foto */
+.fotow .add { position: absolute; right: 8px; bottom: 8px; width: 46px; height: 46px; padding: 0; border: 2px solid #000; border-radius: 50%; background: var(--tft-acento1); color: #fff; font: 700 1.9rem/1 var(--f-cuerpo); cursor: pointer; box-shadow: 0 3px 0 #000; transition: transform .15s; }
+.fotow .add:hover { transform: scale(1.1); } .fotow .add:active { transform: scale(.94); }
+.prod { transition: transform .18s; } .prod:hover { transform: translateY(-4px); }
+#mapa { height: 250px; border-radius: 8px; margin: 6px 0 10px; border: 2px solid #333; z-index: 0; }
+.leaflet-container { background: #1a1a1a; }
