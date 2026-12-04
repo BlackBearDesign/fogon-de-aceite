@@ -293,3 +293,27 @@ html { scroll-behavior: smooth; }
 .orden p { margin: 0; } .its { margin: 0; padding-left: 18px; } .its li { margin-bottom: 8px; }
 .sin { color: #ff6b6b; text-transform: uppercase; } .nota-g { color: var(--tft-acento2); }
 .orden footer { display: flex; align-items: center; gap: 8px; margin-top: auto; } .orden footer .btn:not(.chico) { flex: 1; }
+
+/* ===== v4: fondo con diseño, banner con fotos que rotan, precio en círculo ===== */
+body { background-color: #050505; background-image:
+  repeating-linear-gradient(115deg, transparent 0 54px, #ffffff07 54px 56px),
+  radial-gradient(circle at 6% 10%, #45090600 0, #450906aa 0, transparent 36%),
+  radial-gradient(circle at 96% 42%, #3a2b00aa 0, transparent 32%),
+  radial-gradient(circle at 18% 88%, #230b38aa 0, transparent 38%),
+  var(--textura); background-attachment: fixed, fixed, fixed, fixed, scroll; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(115deg, transparent 0 91%, #e3100d1f 91% 92.6%, transparent 92.6% 93.4%, #ffd40018 93.4% 94.6%, transparent 94.6% 95.2%, #ffffff10 95.2% 96%, transparent 96%); }
+.bloque { position: relative; overflow: hidden; }
+.bloque .wrap { position: relative; z-index: 1; }
+.bloque::before { content: attr(data-t); position: absolute; right: -1vw; top: 2px; font: italic 400 clamp(5rem, 17vw, 13rem)/1 var(--f-display); text-transform: uppercase; white-space: nowrap;
+  color: transparent; -webkit-text-stroke: 1px #ffffff14; pointer-events: none; }
+.bloque + .bloque { border-top: 1px solid #ffffff0d; }
+.slide-img { animation: none; }
+.slide-img.ent { animation: entra .9s cubic-bezier(.2, .8, .2, 1) both, flota 5s ease-in-out .9s infinite; }
+@keyframes entra { from { opacity: 0; transform: translateX(90px) scale(.9) rotate(6deg); } to { opacity: 1; transform: none; } }
+.fotow .precio { top: 8px; right: 8px; left: auto; bottom: auto; width: 78px; height: 78px; flex-direction: column; gap: 0; padding: 0; border-radius: 50%; transform: rotate(8deg); font-size: 1.8rem; border: 2px solid #000; box-shadow: 0 3px 0 #000; background: var(--tft-acento2); color: #000; }
+.prod .cuerpo p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; overflow: visible; scroll-snap-type: none; }
+.tile { flex: none; }
+.pin-rest span { display: block; background: var(--tft-acento1); color: #fff; font: 700 12px var(--f-cuerpo); padding: 4px 8px; border-radius: 12px; text-align: center; white-space: nowrap; border: 2px solid #fff; }
+@media (max-width: 640px) { .fotow .precio { width: 62px; height: 62px; font-size: 1.4rem; } .tiles { grid-template-columns: repeat(2, 1fr); } }

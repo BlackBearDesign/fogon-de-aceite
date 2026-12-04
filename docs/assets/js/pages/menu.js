@@ -26,13 +26,22 @@
   let slideTimer, slideI = 0;
   function carrusel() {
     const S = window.TFT_CONFIG.SLIDES || [], el = $("#carrusel"); if (!S.length || el.dataset.ok) return; el.dataset.ok = 1;
-    el.innerHTML = '<div class="slides">' + S.map((s, i) => '<div class="slide' + (i ? "" : " on") + '" style="--c:' + esc(s.color || "#8a0b07") + '"><div class="slide-txt"><h2>' + esc(s.titulo) + "</h2><p>" + esc(s.sub || "") + "</p>" +
-      (s.cat ? '<a class="btn" href="#' + esc(s.cat) + '"><span>Ver en el menú</span></a>' : "") + '</div><img class="slide-img" src="' + esc(s.img) + '" alt="" onerror="this.remove()"></div>').join("") +
-      '</div><div class="puntos">' + S.map((_, i) => '<button aria-label="Diapositiva ' + (i + 1) + '" class="' + (i ? "" : "on") + '"></button>').join("") + "</div>";
-    const ir = (n) => { slideI = (n + S.length) % S.length; el.querySelectorAll(".slide").forEach((x, i) => x.classList.toggle("on", i === slideI)); el.querySelectorAll(".puntos button").forEach((x, i) => x.classList.toggle("on", i === slideI)); };
-    el.querySelector(".puntos").onclick = e => { const b = e.target.closest("button"); if (b) ir([...b.parentNode.children].indexOf(b)); };
+    S.forEach(s => (s.imgs || []).forEach(k => { const im = new Image(); im.src = k.img; }));
+    el.innerHTML = '<div class="slides">' + S.map(s => '<div class="slide"><div class="slide-txt"><h2>' + esc(s.titulo) + "</h2><p>" + esc(s.sub || "") + "</p>" +
+      (s.cat ? '<a class="btn" href="#' + esc(s.cat) + '"><span>Ver en el menú</span></a>' : "") + '</div><img class="slide-img" alt=""></div>').join("") +
+      '</div><div class="puntos">' + S.map((_, i) => '<button aria-label="Diapositiva ' + (i + 1) + '"></button>').join("") + "</div>";
+    const slides = [...el.querySelectorAll(".slide")], dots = [...el.querySelectorAll(".puntos button")];
+    const poner = (i) => { // cada vez que vuelve a salir esta diapositiva muestra OTRA foto con OTRO color de fondo
+      const s = S[i], sl = slides[i], im = sl.querySelector(".slide-img"), L = s.imgs || []; if (!L.length) return;
+      s.n = s.n || 0; let intentos = 0;
+      const siguiente = () => { const k = L[s.n++ % L.length]; sl.style.setProperty("--c", k.color || "#0d3b66"); im.classList.remove("ent"); void im.offsetWidth; im.style.visibility = "visible"; im.src = k.img; im.classList.add("ent"); };
+      im.onerror = () => { if (++intentos < L.length) siguiente(); else im.style.visibility = "hidden"; };
+      siguiente();
+    };
+    const ir = (n) => { slideI = (n + S.length) % S.length; slides.forEach((x, i) => x.classList.toggle("on", i === slideI)); dots.forEach((x, i) => x.classList.toggle("on", i === slideI)); poner(slideI); };
     const play = () => { clearInterval(slideTimer); slideTimer = setInterval(() => ir(slideI + 1), 5500); };
-    el.onmouseenter = () => clearInterval(slideTimer); el.onmouseleave = play; play();
+    el.querySelector(".puntos").onclick = e => { const b = e.target.closest("button"); if (b) { ir(dots.indexOf(b)); play(); } };
+    el.onmouseenter = () => clearInterval(slideTimer); el.onmouseleave = play; ir(0); play();
   }
   const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("ver"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -30px 0px" }) : null;
   function reveal() { document.querySelectorAll(".prod").forEach(p => { p.classList.add("rev"); if (io) io.observe(p); else p.classList.add("ver"); }); }
@@ -59,7 +68,7 @@
       const prods = d.productos.filter(p => p.categoria_id === k.id);
       if (!prods.length) return "";
       const slug = k.id.replace(/^cat_/, "");
-      return '<section class="bloque ' + COLORES[i % COLORES.length] + '" id="' + esc(k.id) + '"><div class="wrap">' +
+      return '<section class="bloque ' + COLORES[i % COLORES.length] + '" id="' + esc(k.id) + '" data-t="' + esc(k.nombre) + '"><div class="wrap">' +
         '<header class="bloque-cab"><div><h2>' + esc(k.nombre) + "</h2>" + (k.descripcion ? "<p>" + esc(k.descripcion) + "</p>" : "") + "</div>" +
         '<img class="cat-img" src="assets/img/categorias/' + esc(slug) + '.png" alt="" onerror="this.remove()"></header>' +
         '<div class="rejilla">' + prods.map(p => {

@@ -88,7 +88,10 @@
     // ---- Mapa con pin ----
     let ubic = "", mapa = null, pin = null;
     const poner = (lat, lng, centrar) => {
-      ubic = "https://maps.google.com/?q=" + lat.toFixed(6) + "," + lng.toFixed(6); o.querySelector("#ubi_t").textContent = "Pin colocado";
+      ubic = "https://maps.google.com/?q=" + lat.toFixed(6) + "," + lng.toFixed(6); const R = window.TFT_CONFIG.RESTAURANTE; let aviso = "Pin colocado";
+      if (R && R.zonaKm > 0) { const rad = x => x * Math.PI / 180, a = Math.sin(rad(lat - R.lat) / 2) ** 2 + Math.cos(rad(R.lat)) * Math.cos(rad(lat)) * Math.sin(rad(lng - R.lng) / 2) ** 2;
+        if (12742 * Math.asin(Math.sqrt(a)) > R.zonaKm) aviso = "Queda fuera de la zona de entrega gratis; el restaurante te confirmará."; }
+      o.querySelector("#ubi_t").textContent = aviso;
       if (pin) pin.setLatLng([lat, lng]);
       else { pin = L.marker([lat, lng], { draggable: true }).addTo(mapa); pin.on("dragend", () => { const q = pin.getLatLng(); poner(q.lat, q.lng); }); }
       if (centrar) mapa.setView([lat, lng], 17);
@@ -96,7 +99,10 @@
     const iniciaMapa = (cb) => cargarMapa(() => {
       if (!mapa) {
         L.Icon.Default.mergeOptions({ iconUrl: LF + "images/marker-icon.png", iconRetinaUrl: LF + "images/marker-icon-2x.png", shadowUrl: LF + "images/marker-shadow.png" });
-        mapa = L.map(o.querySelector("#mapa")).setView([19.0414, -98.2063], 13);
+        const R = window.TFT_CONFIG.RESTAURANTE || { lat: 18.9428, lng: -98.1561, zonaKm: 0 };
+        mapa = L.map(o.querySelector("#mapa")).setView([R.lat, R.lng], R.zonaKm > 0 ? 14 : 15);
+        L.marker([R.lat, R.lng], { icon: L.divIcon({ className: "pin-rest", html: "<span>Fogón de Aceite</span>", iconSize: [120, 26], iconAnchor: [60, 26] }), interactive: false }).addTo(mapa);
+        if (R.zonaKm > 0) L.circle([R.lat, R.lng], { radius: R.zonaKm * 1000, color: "#e3100d", weight: 2, fillOpacity: .08 }).addTo(mapa);
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
         mapa.on("click", e => poner(e.latlng.lat, e.latlng.lng));
       }
@@ -128,7 +134,7 @@
           items: cart.map(i => ({ pid: i.pid, cant: i.cant, opciones: i.opciones, comps: i.comps, sin: i.sin || [], nota: i.nota })) }, { sinToken: true });
         folio = r.folio; tot = r.total; guardado = true;
       } catch (e) {
-        if (!/Sin conexión|Acción no válida/.test(e.message)) return toast(e.message, "err"); // errores de validación: se muestran
+        if (!/Sin conexión|Acción no válida|Sesión requerida|Sesión vencida/.test(e.message)) return toast(e.message, "err"); // errores de validación: se muestran
         if (!wa) return toast("No se pudo enviar el pedido. Intenta de nuevo.", "err");
         folio = Math.random().toString(36).slice(2, 6).toUpperCase(); // respaldo: solo por WhatsApp
       }
