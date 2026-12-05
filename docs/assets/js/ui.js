@@ -34,12 +34,21 @@ UI.i = (n) => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentC
 UI.cacheFondo = new Map();
 UI.quitarNegro = function (c) {
   const W = c.width, H = c.height, x = c.getContext("2d", { willReadFrequently: true }), d = x.getImageData(0, 0, W, H), p = d.data;
-  if (p[3] < 250 || p[(W - 1) * 4 + 3] < 250) return false; // ya trae transparencia real
-  const lum = (i) => (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000, T = 40, vis = new Uint8Array(W * H), pila = [];
-  const push = (n) => { if (!vis[n] && lum(n * 4) < T) { vis[n] = 1; pila.push(n); } };
-  for (let i = 0; i < W; i++) { push(i); push((H - 1) * W + i); } for (let j = 0; j < H; j++) { push(j * W); push(j * W + W - 1); }
+  const lum = (n) => { const i = n * 4; return p[i + 3] < 40 ? 0 : (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000; }; // un píxel ya transparente cuenta como fondo
+  const R = Math.max(1, Math.min(4, W >> 2, H >> 2)), semillas = [];
+  for (let r = 0; r < R; r++) for (let i = 0; i < W; i++) { semillas.push(r * W + i, (H - 1 - r) * W + i); }
+  for (let r = 0; r < R; r++) for (let j = 0; j < H; j++) { semillas.push(j * W + r, j * W + W - 1 - r); }
+  const ls = semillas.map(lum).sort((a, b) => a - b), m = ls[ls.length >> 1];
+  if (m > 70) return false; // el fondo no es oscuro: no se toca
+  const T = Math.min(72, Math.max(40, m + 30)), B = T - 24, vis = new Uint8Array(W * H), pila = [];
+  const push = (n) => { if (!vis[n] && lum(n) < T) { vis[n] = 1; pila.push(n); } };
+  semillas.forEach(push);
   while (pila.length) { const q = pila.pop(), a = q % W, b = (q / W) | 0; if (a > 0) push(q - 1); if (a < W - 1) push(q + 1); if (b > 0) push(q - W); if (b < H - 1) push(q + W); }
-  for (let k = 0; k < W * H; k++) if (vis[k]) { const l = lum(k * 4); p[k * 4 + 3] = l < 16 ? 0 : Math.round((l - 16) / (T - 16) * 255); }
+  let n = 0;
+  for (let k = 0; k < W * H; k++) if (vis[k]) { const l = lum(k); p[k * 4 + 3] = l < B ? 0 : Math.round((l - B) / (T - B) * 255); n++; }
+  if (!n) return false;
+  for (let r = 0; r < 2; r++) for (let i = 0; i < W; i++) { p[(r * W + i) * 4 + 3] = 0; p[((H - 1 - r) * W + i) * 4 + 3] = 0; } // borde exterior (por si trae un marco fino)
+  for (let r = 0; r < 2; r++) for (let j = 0; j < H; j++) { p[(j * W + r) * 4 + 3] = 0; p[(j * W + W - 1 - r) * 4 + 3] = 0; }
   x.putImageData(d, 0, 0); return true;
 };
 UI.limpiarFondo = function (img) {
