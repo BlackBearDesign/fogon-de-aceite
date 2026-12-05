@@ -115,7 +115,7 @@
   async function reducir(file, max) {
     const url = URL.createObjectURL(file), img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
     const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL("image/png").split(",")[1];
+    c.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height); UI.quitarNegro(c); URL.revokeObjectURL(url); return c.toDataURL("image/png").split(",")[1];
   }
   async function subir(file, tipo, id) { let b = await reducir(file, 900); if (b.length > 3.5e6) b = await reducir(file, 640); return API.call("imagen.subir", { tipo, id, mime: "image/png", base64: b }); }
 

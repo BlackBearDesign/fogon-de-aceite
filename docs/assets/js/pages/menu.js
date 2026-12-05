@@ -13,22 +13,22 @@
   };
   const foto = (p) => {
     const src = p.imagen_url || "assets/img/productos/" + p.id.replace(/^prod_/, "") + ".png";
-    return '<img class="foto" loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(p.nombre) + '" onerror="TFTimg(this)">';
+    return '<img class="foto limpia" loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(p.nombre) + '" onerror="TFTimg(this)">';
   };
 
   function tiles(d) {
     $("#tiles").innerHTML = d.categorias.map(k => {
-      const ps = d.productos.filter(p => p.categoria_id === k.id); if (!ps.length) return "";
+      const ps = d.productos.filter(p => p.categoria_id === k.id); if (!ps.length || k.id === "cat_pan") return "";
       const f = ps[0], src = f.imagen_url || "assets/img/productos/" + f.id.replace(/^prod_/, "") + ".png";
-      return '<a class="tile" href="#' + esc(k.id) + '"><div class="tile-img"><img loading="lazy" src="' + esc(src) + '" alt="" onerror="this.src=\'assets/img/logo.png\';this.className=\'logo\'"></div><b>' + esc(k.nombre) + "</b><small>" + ps.length + (ps.length === 1 ? " artículo" : " artículos") + "</small></a>";
+      return '<a class="tile" href="#' + esc(k.id) + '"><div class="tile-img"><img class="limpia" loading="lazy" src="' + esc(src) + '" alt="" onerror="this.src=\'assets/img/logo.png\';this.className=\'logo\'"></div><b>' + esc(k.nombre) + "</b><small>" + ps.length + (ps.length === 1 ? " artículo" : " artículos") + "</small></a>";
     }).join("");
   }
   let slideTimer, slideI = 0;
   function carrusel() {
     const S = window.TFT_CONFIG.SLIDES || [], el = $("#carrusel"); if (!S.length || el.dataset.ok) return; el.dataset.ok = 1;
-    S.forEach(s => (s.imgs || []).forEach(k => { const im = new Image(); im.src = k.img; }));
+    S.forEach(s => (s.imgs || []).forEach(k => { const im = new Image(); delete im.dataset.ok; delete im.dataset.listo; im.src = UI.cacheFondo.get(k.img) || k.img; }));
     el.innerHTML = '<div class="slides">' + S.map(s => '<div class="slide"><div class="slide-txt"><h2>' + esc(s.titulo) + "</h2><p>" + esc(s.sub || "") + "</p>" +
-      (s.cat ? '<a class="btn" href="#' + esc(s.cat) + '"><span>Ver en el menú</span></a>' : "") + '</div><img class="slide-img" alt=""></div>').join("") +
+      (s.cat ? '<a class="btn" href="#' + esc(s.cat) + '"><span>Ver en el menú</span></a>' : "") + '</div><img class="slide-img limpia" alt=""></div>').join("") +
       '</div><div class="puntos">' + S.map((_, i) => '<button aria-label="Diapositiva ' + (i + 1) + '"></button>').join("") + "</div>";
     const slides = [...el.querySelectorAll(".slide")], dots = [...el.querySelectorAll(".puntos button")];
     const poner = (i) => { // cada vez que vuelve a salir esta diapositiva muestra OTRA foto con OTRO color de fondo
@@ -66,7 +66,7 @@
 
     const pro = d.promociones || [];
     const promoHtml = pro.length ? '<section class="bloque negro" id="promos" data-t="Promociones"><div class="wrap"><header class="bloque-cab"><div><h2>Promociones</h2><p>Combos y paquetes por tiempo limitado.</p></div></header><div class="rejilla">' +
-      pro.map(x => '<article class="prod"><div class="fotow">' + (x.imagen_url ? '<img class="foto" loading="lazy" src="' + esc(x.imagen_url) + '" alt="' + esc(x.nombre) + '" onerror="TFTimg(this)">' : '<div class="foto vacia"><img src="assets/img/logo.png" alt=""></div>') +
+      pro.map(x => '<article class="prod"><div class="fotow">' + (x.imagen_url ? '<img class="foto limpia" loading="lazy" src="' + esc(x.imagen_url) + '" alt="' + esc(x.nombre) + '" onerror="TFTimg(this)">' : '<div class="foto vacia"><img src="assets/img/logo.png" alt=""></div>') +
         '<div class="precio">' + money(x.precio) + '</div><button class="add" data-id="' + esc(x.id) + '" aria-label="Agregar ' + esc(x.nombre) + '">+</button></div><div class="cuerpo"><h3>' + esc(x.nombre) + "</h3>" +
         (x.descripcion ? "<p>" + esc(x.descripcion) + "</p>" : "") + '<div class="chips">' + x.items.map(i => "<span>" + i.cant + "× " + esc(i.nombre) + "</span>").join("") + "</div></div></article>").join("") + "</div></div></section>" : "";
     $("#menu").innerHTML = promoHtml + d.categorias.map((k, i) => {

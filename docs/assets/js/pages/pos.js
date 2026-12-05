@@ -20,7 +20,7 @@
       '<div class="modo-btns" id="metodos"><button class="seg" data-m="efectivo">Efectivo</button><button class="seg" data-m="transferencia">Transferencia</button><button class="seg" data-m="otro">Otro</button></div>' +
       '<div id="pago"></div><button class="btn" id="cobrar" style="width:100%;margin-top:12px;min-height:56px;font-size:1.2rem"><span>Cobrar</span></button><button class="btn sec chico" id="limpiar" style="margin-top:8px"><span>Vaciar venta</span></button></aside></div>';
     const grid = () => { const q = $("#buscar").value.toLowerCase(), fc = $("#fcat").value;
-      const tarj = (id, n, precio, im, falt) => '<button class="pcard' + (falt ? " falt" : "") + '" data-id="' + esc(id) + '">' + (im ? '<img src="' + esc(im) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="ph">%</div>') + "<b>" + esc(n) + "</b><span>" + money(precio) + (falt ? " · Faltante" : "") + "</span></button>";
+      const tarj = (id, n, precio, im, falt) => '<button class="pcard' + (falt ? " falt" : "") + '" data-id="' + esc(id) + '">' + (im ? '<img class="limpia" src="' + esc(im) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="ph">%</div>') + "<b>" + esc(n) + "</b><span>" + money(precio) + (falt ? " · Faltante" : "") + "</span></button>";
       const ps = (fc === "__promos") ? "" : prods.filter(p => (!fc || p.categoria_id === fc) && p.nombre.toLowerCase().includes(q)).map(p => tarj(p.id, p.nombre, p.precio, src(p), p.disponibilidad === "agotado")).join("");
       const pm = (!fc || fc === "__promos") ? promos.filter(x => x.nombre.toLowerCase().includes(q)).map(x => tarj(x.id, x.nombre, x.precio, x.imagen_url, false)).join("") : "";
       $("#grid").innerHTML = pm + ps; };

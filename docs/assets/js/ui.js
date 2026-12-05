@@ -29,3 +29,28 @@ UI.ICONOS = {
   nav: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>'
 };
 UI.i = (n) => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (UI.ICONOS[n] || "") + "</svg>";
+
+/* Quita el fondo negro de las fotos: recorre desde los bordes y vuelve transparente solo el negro conectado al borde. */
+UI.cacheFondo = new Map();
+UI.quitarNegro = function (c) {
+  const W = c.width, H = c.height, x = c.getContext("2d", { willReadFrequently: true }), d = x.getImageData(0, 0, W, H), p = d.data;
+  if (p[3] < 250 || p[(W - 1) * 4 + 3] < 250) return false; // ya trae transparencia real
+  const lum = (i) => (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000, T = 40, vis = new Uint8Array(W * H), pila = [];
+  const push = (n) => { if (!vis[n] && lum(n * 4) < T) { vis[n] = 1; pila.push(n); } };
+  for (let i = 0; i < W; i++) { push(i); push((H - 1) * W + i); } for (let j = 0; j < H; j++) { push(j * W); push(j * W + W - 1); }
+  while (pila.length) { const q = pila.pop(), a = q % W, b = (q / W) | 0; if (a > 0) push(q - 1); if (a < W - 1) push(q + 1); if (b > 0) push(q - W); if (b < H - 1) push(q + W); }
+  for (let k = 0; k < W * H; k++) if (vis[k]) { const l = lum(k * 4); p[k * 4 + 3] = l < 16 ? 0 : Math.round((l - 16) / (T - 16) * 255); }
+  x.putImageData(d, 0, 0); return true;
+};
+UI.limpiarFondo = function (img) {
+  if (img.dataset.ok) return; img.dataset.ok = "1";
+  const listo = () => { img.dataset.listo = "1"; };
+  try {
+    if (!img.naturalWidth) return listo();
+    const orig = img.getAttribute("src"), W = Math.min(img.naturalWidth, 720), H = Math.round(img.naturalHeight * W / img.naturalWidth);
+    const c = document.createElement("canvas"); c.width = W; c.height = H; c.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0, W, H);
+    if (!UI.quitarNegro(c)) return listo();
+    c.toBlob(b => { if (!b) return listo(); const u = URL.createObjectURL(b); UI.cacheFondo.set(orig, u); img.onload = listo; img.src = u; }, "image/png");
+  } catch (e) { listo(); } // foto de otro dominio: se muestra tal cual
+};
+document.addEventListener("load", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.classList.contains("limpia")) UI.limpiarFondo(t); }, true);

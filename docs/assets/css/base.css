@@ -334,3 +334,15 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .kpi b { font-family: var(--f-display); font-size: 2rem; color: var(--tft-acento2); font-weight: 400; } .kpi small { color: var(--tft-texto-suave); }
 .barra { display: grid; grid-template-columns: 90px 1fr 90px; gap: 8px; align-items: center; margin: 5px 0; } .barra i { display: block; height: 14px; border-radius: 3px; background: var(--tft-acento1); } .barra b { text-align: right; }
 .qr { display: grid; place-items: center; min-height: 230px; background: #fff; border-radius: 8px; padding: 10px; color: #000; text-align: center; margin-bottom: 8px; }
+
+/* ===== v5: fotos sin efecto de mezcla, fondo limpio, sin textos de fondo ===== */
+.slide-img, .tile img, .prod .fotow img.foto, .pcard img { mix-blend-mode: normal; }
+.slide-img { filter: drop-shadow(0 20px 22px #000b); }
+.prod .fotow .foto { filter: drop-shadow(0 10px 10px #000a); }
+img.limpia { transition: opacity .25s; }
+img.limpia:not([data-listo]) { opacity: 0; animation: aparece 0s 2.5s forwards; }
+.slide-img.limpia:not([data-listo]) { animation: aparece 0s 2.5s forwards; }
+@keyframes aparece { to { opacity: 1; } }
+body { background: radial-gradient(ellipse at 50% 0%, #181818 0, transparent 62%), #070707 var(--textura); background-attachment: scroll; }
+body::before { content: none; }
+.bloque::before { content: none; }
